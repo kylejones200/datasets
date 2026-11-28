@@ -3,7 +3,7 @@
 https://medium.com/@kyle-t-jones/locational-marginal-pricing-for-arbitrage-in-power-markets-54628ab01a4f
 
 Reproduces the article's own data-generation code, copied verbatim from the
-article as it appears in the Medium export. Run: python generate.py
+article as it appears in the Medium export. The article stamps rows with datetime.now(); this file fixes that at 2026-11-27 so the output does not change from day to day. Run: python generate.py
 Writes: node_lmp_24h.csv
 """
 from pathlib import Path
@@ -23,7 +23,7 @@ def generate_multi_node_lmp(hours=24, seed=42):
     np.random.seed(seed)
     
     node_data = []
-    base_time = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    base_time = datetime(2026, 11, 27).replace(hour=0, minute=0, second=0, microsecond=0)
     
     for hour in range(hours):
         timestamp = base_time + timedelta(hours=hour)

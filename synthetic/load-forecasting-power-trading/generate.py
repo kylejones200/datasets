@@ -3,7 +3,7 @@
 https://medium.com/@kyle-t-jones/load-forecasting-for-power-trading-getting-started-with-analytics-for-energy-markets-3d6f6762c94f
 
 Reproduces the article's own data-generation code, copied verbatim from the
-article as it appears in the Medium export. The article sets no seed; this file adds np.random.seed(42) so the output is fixed. Run: python generate.py
+article as it appears in the Medium export. The article sets no seed; this file adds np.random.seed(42) so the output is fixed. The article stamps rows with datetime.now(); this file fixes that at 2026-11-27 so the output does not change from day to day. Run: python generate.py
 Writes: load_curve_one_day.csv, week_ahead_hourly.csv, historical_ten_days.csv
 """
 from pathlib import Path
@@ -33,7 +33,7 @@ def generate_realistic_load_curve(base_load_mw=9300, date=None):
     pd.DataFrame : Hourly load data with load factor and pricing
     """
     if date is None:
-        date = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        date = datetime(2026, 11, 27).replace(hour=0, minute=0, second=0, microsecond=0)
     
     hourly_data = []
     
@@ -79,7 +79,7 @@ def forecast_week_ahead(base_load_mw=9300, days=7):
     - Weather-driven demand shifts
     """
     forecast_data = []
-    start_date = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    start_date = datetime(2026, 11, 27).replace(hour=0, minute=0, second=0, microsecond=0)
     
     for day in range(days):
         current_date = start_date + timedelta(days=day)

@@ -1690,7 +1690,7 @@ datasets:
     load_curve_one_day.csv: fb688f6bd15604f39ddf780f041de98c16749e428d24d955065a15ab12d59078
     week_ahead_hourly.csv: c557c0c1c459c325e9656d232ed3eb3f13c729527ff1d9c01340d110e3941764
     historical_ten_days.csv: a49d1d870f17929350ca6bf060441d23ac050215ce1bd7f821ce11a855f1e829
-    generate.py: 7eded958a77f30a82be110e8d94f58af1c028e82f1a4cb6096ce9e1e41429c08
+    generate.py: db0cbb8847e0da60e16d3a528421806524412ecc5eab7e988e5fccf6f23e56fb
   shape: load_curve_one_day.csv 24 rows x 6 columns; week_ahead_hourly.csv 168 rows x 8 columns; historical_ten_days.csv
     240 rows x 6 columns
   source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
@@ -1710,7 +1710,7 @@ datasets:
   - generate.py
   sha256:
     node_lmp_24h.csv: 296b29e1e756a2bf28c33a024105fc58ff49ad68aa12a1b7d84da8053414c565
-    generate.py: b76bcfae3a5afd938812b438eb30b3e709597b5bd4f097b6548eea646a7bc203
+    generate.py: f84d7ce2f5978957630218e4952bd17c6baf83888db73f0b9e7c15bc6efbb94f
   shape: node_lmp_24h.csv 24 rows x 6 columns
   source: Article code, copied verbatim from the Medium export
   source_url: https://medium.com/@kyle-t-jones/locational-marginal-pricing-for-arbitrage-in-power-markets-54628ab01a4f

@@ -16,7 +16,7 @@ Built from sources, so there is no upstream file to link to. Synthetic. generate
 - `node_lmp_24h.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/synthetic/locational-marginal-pricing/node_lmp_24h.csv)  
   SHA-256 `296b29e1e756a2bf28c33a024105fc58ff49ad68aa12a1b7d84da8053414c565`
 - `generate.py` (https://raw.githubusercontent.com/kylejones200/datasets/main/synthetic/locational-marginal-pricing/generate.py)  
-  SHA-256 `b76bcfae3a5afd938812b438eb30b3e709597b5bd4f097b6548eea646a7bc203`
+  SHA-256 `f84d7ce2f5978957630218e4952bd17c6baf83888db73f0b9e7c15bc6efbb94f`
 
 ## Load
 

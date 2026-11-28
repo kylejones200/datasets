@@ -20,7 +20,7 @@ Built from sources, so there is no upstream file to link to. Synthetic. generate
 - `historical_ten_days.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/synthetic/load-forecasting-power-trading/historical_ten_days.csv)  
   SHA-256 `a49d1d870f17929350ca6bf060441d23ac050215ce1bd7f821ce11a855f1e829`
 - `generate.py` (https://raw.githubusercontent.com/kylejones200/datasets/main/synthetic/load-forecasting-power-trading/generate.py)  
-  SHA-256 `7eded958a77f30a82be110e8d94f58af1c028e82f1a4cb6096ce9e1e41429c08`
+  SHA-256 `db0cbb8847e0da60e16d3a528421806524412ecc5eab7e988e5fccf6f23e56fb`
 
 ## Load
 
