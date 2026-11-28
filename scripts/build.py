@@ -4,7 +4,8 @@ Usage:
     python scripts/build.py [--audit path/to/medium_code_audit.csv]
 
 With --audit, each dataset README lists the Medium articles whose code
-references one of the dataset's `match` file names, and the result is cached
+references one of the dataset's `match` file names, whose catalog_datasets
+column names the dataset, or whose post_id the dataset carries, and the result is cached
 in articles.csv so later builds work without the audit file.
 """
 from __future__ import annotations
@@ -33,7 +34,9 @@ def match_articles(catalog: list[dict], audit: Path) -> list[dict]:
         for r in rows:
             blob = " | ".join(r.get(c, "") or "" for c in AUDIT_COLS).lower()
             names = {Path(x.strip().rstrip("'")).name for x in blob.split("|") if x.strip()}
-            if any(p in blob if "/" in p else any(p in n for n in names) for p in pats):
+            listed = ds["id"] in [x.strip() for x in (r.get("catalog_datasets") or "").split(";")]
+            if listed or ds.get("post_id") == r["post_id"] or \
+                    any(p in blob if "/" in p else any(p in n for n in names) for p in pats):
                 out.append({"dataset": ds["id"], "post_id": r["post_id"], "title": r["title"].replace("\n", " "),
                             "url": r["medium_url"], "status": r["export_status"]})
     return out

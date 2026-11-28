@@ -1,0 +1,3 @@
+Timestamp,Level,ResponseTime
+2025-01-01 12:00:00,INFO,200
+2025-01-01 12:01:00,ERROR,500

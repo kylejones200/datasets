@@ -1,12 +1,19 @@
 """Check that bundled files exist and load, and optionally that their raw URLs resolve.
 
 Usage:
-    python scripts/check.py [--remote]
+    python scripts/check.py [--remote] [--generators]
+
+--generators reruns every synthetic generate.py in a temporary copy and checks
+that it reproduces the hosted files byte for byte.
 """
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -53,5 +60,30 @@ def main(remote: bool) -> int:
     return 1 if failures else 0
 
 
+def generators() -> int:
+    failures = 0
+    for ds in yaml.safe_load((ROOT / "catalog.yaml").read_text())["datasets"]:
+        if "generate.py" not in ds.get("files", []):
+            continue
+        src = ROOT / ds["domain"] / ds["id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / ds["id"]
+            shutil.copytree(src, work, ignore=shutil.ignore_patterns("*.csv", "*.npy"))
+            run = subprocess.run([sys.executable, "generate.py"], cwd=work, capture_output=True, text=True,
+                                 env={**os.environ, "MPLBACKEND": "Agg"}, timeout=600)
+            bad = [f for f in ds["files"] if f != "generate.py" and (not (work / f).exists() or
+                   hashlib.sha256((work / f).read_bytes()).hexdigest() != ds["sha256"][f])]
+            if run.returncode or bad:
+                failures += 1
+                print(f"FAIL  {ds['domain']}/{ds['id']}  " + (run.stderr.strip().splitlines() or ["?"])[-1]
+                      if run.returncode else f"FAIL  {ds['domain']}/{ds['id']}  differs: {', '.join(bad)}")
+            else:
+                print(f"ok    {ds['domain']}/{ds['id']}  reproduces {len(ds['files']) - 1} file(s)")
+    return failures
+
+
 if __name__ == "__main__":
-    sys.exit(main("--remote" in sys.argv))
+    rc = main("--remote" in sys.argv)
+    if "--generators" in sys.argv:
+        rc = 1 if generators() else rc
+    sys.exit(rc)

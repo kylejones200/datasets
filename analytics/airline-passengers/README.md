@@ -27,5 +27,6 @@ pd.read_csv("https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline
 
 - [Dickey-Fuller Test for Stationarity in Time Series with Python](https://medium.com/@kyle-t-jones/dickey-fuller-test-for-stationarity-in-time-series-with-python-4e4bf1953eed)
 - [Exploring Negative Theta for Time Series Forecasting in Python](https://medium.com/@kyle-t-jones/exploring-negative-theta-for-time-series-forecasting-in-python-0af751445fe2)
+- [Fourier Transformations for Time Series Analysis with Python](https://medium.com/@kyle-t-jones/fourier-transformations-for-time-series-analysis-with-python-635747d1a35e)
 - [Time Series Visualization for Business Analysis with Python](https://medium.com/@kyle-t-jones/time-series-visualization-for-business-analysis-with-python-5df695543d4a)
 - [Working with Missing Data in Business Analytics](https://medium.com/@kyle-t-jones/working-with-missing-data-in-business-analytics-74b1f5f0efd2)

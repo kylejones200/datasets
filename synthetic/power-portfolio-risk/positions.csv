@@ -1,0 +1,4 @@
+asset,quantity,current_price
+power_spot,500,85.0
+gas_futures,-200,4.5
+coal_forward,1000,75.0

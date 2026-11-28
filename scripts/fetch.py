@@ -45,6 +45,84 @@ def _get(url: str, dest: Path, quiet: bool = False) -> None:
         _verify(dest)
 
 
+def _unzip(z: Path, dest: Path) -> None:
+    import zipfile
+
+    with zipfile.ZipFile(z) as zf:
+        zf.extractall(dest)
+
+
+def nasa_gistemp_global() -> None:
+    _get("https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv",
+         ROOT / "analytics/nasa-gistemp-global/GLB.Ts+dSST.csv")
+
+
+def silso_sunspots_monthly() -> None:
+    _get("https://www.sidc.be/SILSO/INFO/snmtotcsv.php", ROOT / "analytics/silso-sunspots-monthly/SN_m_tot_V2.0.csv")
+
+
+def ucr_time_series_archive() -> None:
+    d = ROOT / "analytics/ucr-time-series-archive"
+    for name in ("ECG200", "ArrowHead"):
+        _get(f"https://www.timeseriesclassification.com/aeon-toolkit/{name}.zip", d / f"{name}.zip")
+        _unzip(d / f"{name}.zip", d / name)
+
+
+def librosa_trumpet_example() -> None:
+    _get("https://raw.githubusercontent.com/librosa/data/main/audio/sorohanro_-_solo-trumpet-06.ogg",
+         ROOT / "analytics/librosa-trumpet-example/sorohanro_-_solo-trumpet-06.ogg")
+
+
+def nasa_cmapss() -> None:
+    d = ROOT / "analytics/nasa-cmapss"
+    _get("https://phm-datasets.s3.amazonaws.com/NASA/6.+Turbofan+Engine+Degradation+Simulation+Data+Set.zip",
+         d / "CMAPSS.zip")
+    _unzip(d / "CMAPSS.zip", d / "raw")
+    inner = next((d / "raw").rglob("CMAPSSData.zip"))
+    _unzip(inner, d)
+    print(f"   extracted train_FD00x.txt, test_FD00x.txt and RUL_FD00x.txt into {d.relative_to(ROOT)}")
+
+
+def ercot_native_load() -> None:
+    """ERCOT_YEARS=2024,2025 picks years (default 2025). ERCOT replaces the current year's file in place."""
+    import re
+
+    req = urllib.request.Request("https://www.ercot.com/gridinfo/load/load_hist", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        page = r.read().decode("utf-8", "replace")
+    links = {int(y): u for u, y in re.findall(r'href="(https://www\.ercot\.com/files/docs/[^"]*?_(?:L|l)oad_(\d{4})\.zip)"', page)}
+    for y in [int(v) for v in os.environ.get("ERCOT_YEARS", "2025").split(",")]:
+        dest = ROOT / f"power/ercot-native-load/Native_Load_{y}.zip"
+        _get(links[y], dest)
+        _unzip(dest, dest.parent)
+
+
+def eia_elec_bulk() -> None:
+    _get("https://www.eia.gov/opendata/bulk/ELEC.zip", ROOT / "power/eia-elec-bulk/ELEC.zip")
+
+
+FRED_SERIES = ("MORTGAGE30US", "FPCPITOTLZGUSA", "UNRATE", "RSAFS")
+
+
+def fred_macro_series() -> None:
+    for sid in FRED_SERIES:
+        _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", ROOT / f"econ/fred-macro-series/{sid}.csv")
+
+
+def yahoo_equity_prices() -> None:
+    import yfinance as yf
+
+    d = ROOT / "finance/yahoo-equity-prices"
+    d.mkdir(parents=True, exist_ok=True)
+    for name, kw in (("GSPC_2000_2025.csv", dict(tickers="^GSPC", start="2000-01-01", end="2025-01-01")),
+                     ("TSLA_5y.csv", dict(tickers="TSLA", period="5y"))):
+        df = yf.download(auto_adjust=False, progress=False, **kw)
+        if hasattr(df.columns, "levels"):
+            df.columns = df.columns.get_level_values(0)
+        df.to_csv(d / name, index_label="Date")
+        print(f"{(d / name).relative_to(ROOT)}  {len(df)} rows")
+
+
 ND_BASE = "https://www.dmr.nd.gov/oilgas"
 ND_DIR = ROOT / "oil-gas/nd-production"
 
@@ -153,6 +231,15 @@ FETCHERS = {
     "airline-passengers": airline_passengers,
     "shel-daily-2019-2022": shel_daily_2019_2022,
     "nd-production": nd_production,
+    "nasa-gistemp-global": nasa_gistemp_global,
+    "silso-sunspots-monthly": silso_sunspots_monthly,
+    "ucr-time-series-archive": ucr_time_series_archive,
+    "librosa-trumpet-example": librosa_trumpet_example,
+    "nasa-cmapss": nasa_cmapss,
+    "ercot-native-load": ercot_native_load,
+    "eia-elec-bulk": eia_elec_bulk,
+    "fred-macro-series": fred_macro_series,
+    "yahoo-equity-prices": yahoo_equity_prices,
 }
 
 

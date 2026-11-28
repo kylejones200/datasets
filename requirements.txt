@@ -1,5 +1,9 @@
-pandas
+pandas>=2.2
 pyarrow
 openpyxl
 pyyaml
-# optional: yfinance (for shel-daily-2019-2022)
+# synthetic generators (python scripts/check.py --generators)
+numpy
+scipy
+statsmodels
+# optional: yfinance (for shel-daily-2019-2022 and yahoo-equity-prices)

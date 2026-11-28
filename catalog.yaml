@@ -10,6 +10,7 @@
 # sha256:   checksum of the recorded version (for link datasets, recorded 2026-11-27). check.py verifies hosted files;
 #           fetch.py warns when a fresh download differs.
 # match:    file names that identify the dataset in medium_code_audit.csv
+# post_id:  for synthetic generators, the Medium post whose data code generate.py reproduces
 
 datasets:
 - id: eia-net-generation-us-monthly
@@ -363,6 +364,7 @@ datasets:
     pd.read_csv("https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv")
   match:
   - airline-passengers.csv
+  - load_airline
 - id: shel-daily-2019-2022
   domain: finance
   title: Shell plc (SHEL, formerly RDS-A) daily prices, 2019 to 2022
@@ -380,6 +382,259 @@ datasets:
   match:
   - shel_2019_2022.csv
   - RDS-A.csv
+- id: nasa-gistemp-global
+  domain: analytics
+  title: NASA GISTEMP v4 global land-ocean temperature anomalies, monthly
+  hosting: link
+  files:
+  - GLB.Ts+dSST.csv
+  sha256:
+    GLB.Ts+dSST.csv: a7b1939db2e7e484c798e925e0f07f8184356c52ac0e7ce264adcd0f25e81253
+  coverage: 1880 to Oct 2026 as downloaded 2026-11-27, monthly
+  shape: 148 rows (Year, Jan..Dec, J-D, D-N, DJF, MAM, JJA, SON); a title line precedes the header
+  source: NASA Goddard Institute for Space Studies, GISTEMP v4
+  source_url: https://data.giss.nasa.gov/gistemp/
+  license: U.S. government work, public domain
+  refresh: python scripts/fetch.py nasa-gistemp-global
+  load: |
+    pd.read_csv("analytics/nasa-gistemp-global/GLB.Ts+dSST.csv", skiprows=1)
+  notes: GISS appends a month and revises earlier anomalies with every release, so fetch.py will report a change
+    after the next update. The version the article ran against was not kept.
+  match:
+  - GLB.Ts+dSST.csv
+- id: silso-sunspots-monthly
+  domain: analytics
+  title: SILSO monthly mean total sunspot number, version 2.0
+  hosting: link
+  files:
+  - SN_m_tot_V2.0.csv
+  sha256:
+    SN_m_tot_V2.0.csv: 1cf8a1f6f28ff9ee479783d72fa323eb70a824056450ccf60d0152fa28abd72f
+  coverage: Jan 1749 to Oct 2026 as downloaded 2026-11-27, monthly
+  shape: 3,334 rows, semicolon-separated, no header (year; month; decimal date; sunspot number; std dev; observations;
+    definitive flag)
+  source: WDC-SILSO, Royal Observatory of Belgium, Brussels
+  source_url: https://www.sidc.be/SILSO/datafiles
+  license: CC BY-NC 4.0 (SILSO data terms)
+  refresh: python scripts/fetch.py silso-sunspots-monthly
+  load: |
+    pd.read_csv("analytics/silso-sunspots-monthly/SN_m_tot_V2.0.csv", sep=";", header=None)
+  notes: SILSO adds a month each month and flags recent values provisional until they become definitive, so the file
+    changes. The version the articles used was not kept.
+  match:
+  - SN_m_tot_V2.0.csv
+- id: ucr-time-series-archive
+  domain: analytics
+  title: UCR time series classification archive, ECG200 and ArrowHead
+  hosting: link
+  files:
+  - ECG200.zip
+  - ArrowHead.zip
+  sha256:
+    ECG200.zip: 755937ea37849346ea20033666b19d17345bb039971e8fa33458b16b62c09380
+    ArrowHead.zip: 790a51e664c347df1e931ffc63afc93b1e718ff75c146e7a2d5c669e51b037c4
+  coverage: ECG200 100 train and 100 test series of length 96; ArrowHead 36 train and 175 test series of length 251
+  shape: Each zip holds TRAIN and TEST splits as .txt, .arff and .ts
+  source: Dau et al., The UCR Time Series Archive (2018), served by timeseriesclassification.com
+  source_url: https://www.timeseriesclassification.com/
+  license: Free for research use with citation of the archive
+  refresh: python scripts/fetch.py ucr-time-series-archive
+  load: |
+    from tslearn.datasets import UCR_UEA_datasets
+    X_tr, y_tr, X_te, y_te = UCR_UEA_datasets().load_dataset("ECG200")
+  notes: The articles load these through tslearn (ECG200) and tsai get_UCR_data (ArrowHead), which download the same
+    archive files.
+  match:
+  - ECG200
+  - ArrowHead
+- id: librosa-trumpet-example
+  domain: analytics
+  title: librosa example recording "trumpet" (Mihai Sorohan, solo trumpet loop)
+  hosting: link
+  files:
+  - sorohanro_-_solo-trumpet-06.ogg
+  sha256:
+    sorohanro_-_solo-trumpet-06.ogg: 8374466fd3951d24509da6e799b132a0db0bdeda69d99c69d989a6888d3d727d
+  coverage: One mono clip of about 5 seconds
+  shape: Ogg Vorbis audio
+  source: Mihai Sorohan, "Jazz Trumpet Loops Pack in F 90 bpm", Freesound 77711, redistributed in librosa/data
+  source_url: https://freesound.org/s/77711/
+  license: CC BY 3.0
+  refresh: python scripts/fetch.py librosa-trumpet-example
+  load: |
+    import librosa
+    y, sr = librosa.load(librosa.example("trumpet"))
+  match:
+  - librosa.example('trumpet')
+- id: nasa-cmapss
+  domain: analytics
+  title: NASA C-MAPSS turbofan engine degradation simulation data
+  hosting: link
+  files:
+  - CMAPSS.zip
+  sha256:
+    CMAPSS.zip: c9c5dec12a945a82e8bb4446589d7fb3cc057b5e5d81fa1a12e25ee9912ad3b2
+  coverage: Four subsets FD001 to FD004; FD001 has 100 training engines, FD003 has 100
+  shape: train_FD001.txt 20,631 rows and train_FD003.txt 24,720 rows of 26 space-separated columns (unit, cycle, 3
+    settings, 21 sensors); RUL_FD001.txt 100 rows
+  source: Saxena, Goebel, Simon and Eklund, Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation
+    (2008), NASA Ames Prognostics Center of Excellence
+  source_url: https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/
+  license: U.S. government work, public domain
+  refresh: python scripts/fetch.py nasa-cmapss
+  load: |
+    pd.read_csv("analytics/nasa-cmapss/train_FD001.txt", sep=r"\s+", header=None)
+  notes: The articles read train_FD001.txt, RUL_FD001.txt and train_FD003.txt. fetch.py extracts all subsets from the
+    PCoE mirror's nested zip.
+  match:
+  - train_FD001.txt
+  - RUL_FD001.txt
+  - train_FD003.txt
+- id: ercot-native-load
+  domain: power
+  title: ERCOT hourly native load by weather zone, annual files
+  hosting: link
+  files:
+  - Native_Load_2025.zip
+  sha256:
+    Native_Load_2025.zip: 20f6699f4d1f577561e9581ce370a39b0b7af339c2c263c99c7b7fd605580854
+  coverage: 2016 to 2026, one file per year; Native_Load_2025.xlsx covers all 8,760 hours of 2025
+  shape: Hour Ending plus COAST, EAST, FWEST, NORTH, NCENT, SOUTH, SCENT, WEST and ERCOT columns (MW)
+  source: ERCOT, Hourly Load Data Archives
+  source_url: https://www.ercot.com/gridinfo/load/load_hist
+  license: ERCOT public data
+  refresh: ERCOT_YEARS=2025 python scripts/fetch.py ercot-native-load
+  load: |
+    pd.read_excel("power/ercot-native-load/Native_Load_2025.xlsx")
+  notes: ERCOT replaces the current year's file in place as the year fills in. The articles read a partial-year CSV
+    export of the 2025 file (with the time column renamed Date) that was not kept, so the full-year file will give
+    longer series than the articles show.
+  match:
+  - Ercot_Native_Load_2025
+- id: eia-elec-bulk
+  domain: power
+  title: EIA electricity bulk download (ELEC)
+  hosting: link
+  files:
+  - ELEC.zip
+  coverage: Every series in EIA's electricity dataset
+  shape: About 300 MB zipped, one JSON object per series per line
+  source: U.S. Energy Information Administration, Open Data bulk download
+  source_url: https://www.eia.gov/opendata/bulkfiles.php
+  license: U.S. government work, public domain
+  refresh: python scripts/fetch.py eia-elec-bulk
+  load: ''
+  notes: The article reads ELEC.parquet, a local conversion of this file. How the JSON lines were flattened to Parquet
+    is an open question, so there is no one-line loader yet.
+  match:
+  - ELEC.parquet
+- id: fred-macro-series
+  domain: econ
+  title: FRED macro series used in the forecasting and copula articles
+  hosting: link
+  files:
+  - MORTGAGE30US.csv
+  - FPCPITOTLZGUSA.csv
+  - UNRATE.csv
+  - RSAFS.csv
+  coverage: MORTGAGE30US weekly from 1971; FPCPITOTLZGUSA annual from 1960; UNRATE monthly from 1948; RSAFS monthly from
+    1992
+  shape: Two columns per file (observation_date, value)
+  source: Federal Reserve Bank of St. Louis, FRED (Freddie Mac, World Bank, BLS and Census Bureau series)
+  source_url: https://fred.stlouisfed.org/
+  license: Each series keeps its source's terms; FRED terms apply to FRED-hosted copies. Not redistributed here.
+  refresh: python scripts/fetch.py fred-macro-series
+  load: |
+    pd.read_csv("econ/fred-macro-series/RSAFS.csv", parse_dates=["observation_date"])
+  notes: The articles call pandas_datareader DataReader(series, "fred", start, end). FRED revises recent observations.
+    fred.stlouisfed.org timed out from the build environment on 2026-11-27, so no checksums were recorded.
+  match:
+  - MORTGAGE30US
+  - FPCPITOTLZGUSA
+  - RSAFS
+- id: yahoo-equity-prices
+  domain: finance
+  title: S&P 500 index (^GSPC) 2000 to 2024 and Tesla (TSLA) five-year daily prices
+  hosting: link
+  files:
+  - GSPC_2000_2025.csv
+  - TSLA_5y.csv
+  coverage: ^GSPC 2000-01-03 to 2024-12-31; TSLA the five years before the download date
+  shape: Date, Open, High, Low, Close, Adj Close, Volume
+  source: Yahoo Finance via yfinance
+  source_url: https://finance.yahoo.com/
+  license: Yahoo Finance terms restrict redistribution. Not redistributed here.
+  refresh: python scripts/fetch.py yahoo-equity-prices
+  load: |
+    pd.read_csv("finance/yahoo-equity-prices/GSPC_2000_2025.csv", parse_dates=["Date"])
+  notes: The Monte Carlo article calls yf.download("TSLA", period="5y"), a window that moves with the run date, so its
+    numbers cannot be reproduced exactly. Not tested from the build environment.
+  match:
+  - ^GSPC
+  - TSLA
+- id: fmp-natural-gas-prices
+  domain: finance
+  title: Natural gas (NGUSD) daily prices from Financial Modeling Prep
+  hosting: link
+  files: []
+  coverage: Full daily history returned by the historical-price-full endpoint
+  shape: ''
+  source: Financial Modeling Prep API
+  source_url: https://site.financialmodelingprep.com/developer/docs
+  license: Requires an FMP API key. FMP terms restrict redistribution. Not redistributed here.
+  refresh: The article's own code with an FMP API key
+  load: ''
+  notes: The article saved its pull as data/NGUSD data.csv; that file was not kept.
+  match:
+  - NGUSD
+- id: kaggle-opensees-pipe-burst
+  domain: oil-gas
+  title: OpenSees pipe burst condition dataset (Kaggle)
+  hosting: link
+  files:
+  - Opensees_Pipe_Burst_Condition_Dataset.csv
+  coverage: OpenSees finite-element simulation cycles for a pressurized pipe
+  shape: ''
+  source: Kaggle, input to the notebook ayomidezulkazeem/opensees-data-gen
+  source_url: https://www.kaggle.com/code/ayomidezulkazeem/opensees-data-gen/input
+  license: Kaggle dataset terms; confirm with the uploader
+  refresh: Download from Kaggle while signed in
+  load: |
+    pd.read_csv("oil-gas/kaggle-opensees-pipe-burst/Opensees_Pipe_Burst_Condition_Dataset.csv")
+  notes: Simulation output published by a third party, so the article counts as real-data here. The article enlarges
+    it with seeded Gaussian noise (seed 42).
+  match:
+  - Opensees_Pipe_Burst_Condition_Dataset.csv
+- id: kaggle-solar-panel-thermal
+  domain: power
+  title: Solar panel images with YOLO labels (Kaggle pkdarabi/solarpanel)
+  hosting: link
+  files: []
+  coverage: Train and validation image sets with YOLO-format defect boxes
+  shape: ImageSet/train and ImageSet/valid, images/ and labels/ folders
+  source: Kaggle dataset pkdarabi/solarpanel
+  source_url: https://www.kaggle.com/datasets/pkdarabi/solarpanel
+  license: Kaggle dataset terms; confirm with the uploader
+  refresh: kaggle datasets download -d pkdarabi/solarpanel
+  load: ''
+  match:
+  - ImageSet/train/images
+- id: nrel-wind-toolkit
+  domain: power
+  title: NREL WIND Toolkit hourly wind data (HRRR-based, wtk-bchrrr-v1-0-0)
+  hosting: link
+  files: []
+  coverage: The article requests lat 41.5, lon -93.5 (Iowa) for 2017 and 2018
+  shape: CSV from the WIND Toolkit download API
+  source: National Renewable Energy Laboratory, WIND Toolkit
+  source_url: https://developer.nrel.gov/docs/wind/wind-toolkit/
+  license: Requires a free NREL API key; NREL data terms apply
+  refresh: The article's own fetch_nrel_wind_data() with an NREL API key
+  load: ''
+  notes: The article simulates turbulence and turbine response on top of this real wind series (seed 42).
+    developer.nrel.gov returned 502 through the build environment's proxy on 2026-11-27, so the request was not tested.
+  match:
+  - wtk-bchrrr
 - id: stress-polygons-well-logs
   domain: synthetic
   title: Synthetic Bakken-style density log for the mud-window tutorial
@@ -401,3 +656,1418 @@ datasets:
   match:
   - stability_results.csv
   - well_logs.csv
+- id: bollinger-bands-natural-gas
+  domain: synthetic
+  title: Synthetic data for "Bollinger Bands for time series analysis using Natural Gas Prices with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - prices.csv
+  - generate.py
+  sha256:
+    prices.csv: fec4452153e39c896ed3d5b5e720a253a54807682bb5b01ddb8480d9d32c7d15
+    generate.py: e44b893446c3075a862ddcda6a5cdc5c1a21f5a0141dcf5ae99f6dd80204c28d
+  shape: prices.csv 365 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/bollinger-bands-for-time-series-analysis-using-natural-gas-prices-with-python-f0d13181b26f
+  license: MIT
+  refresh: python synthetic/bollinger-bands-natural-gas/generate.py
+  load: pd.read_csv(URL)
+  post_id: f0d13181b26f
+- id: convergent-cross-mapping-policy
+  domain: synthetic
+  title: Synthetic data for "Convergent Cross Mapping for Causal Inference in Public Policy"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - subsidies_prices.csv
+  - generate.py
+  sha256:
+    subsidies_prices.csv: 9d30f8a7b702f32791ec471e4abac334da0b436a80e2c9bc0ee6b14bd49ac53a
+    generate.py: ca814c1cb0905f4ebb7b639d3db628818698f4d0872ff4826acd69d2dc68e623
+  shape: subsidies_prices.csv 200 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/convergent-cross-mapping-for-causal-inference-in-public-policy-f4ab090cbe6f
+  license: MIT
+  refresh: python synthetic/convergent-cross-mapping-policy/generate.py
+  load: pd.read_csv(URL)
+  post_id: f4ab090cbe6f
+- id: cost-benefit-public-health
+  domain: synthetic
+  title: Synthetic data for "Cost-Benefit Analysis in Public Policy"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - program_cashflows.csv
+  - generate.py
+  sha256:
+    program_cashflows.csv: 96f3460afa3d30ad074c11caee9574158a5f67da4141197caa2151d4bab84ee9
+    generate.py: 2256d69e19eb7e4bffdb17eb0b49818c8a80468587d6824b53cd970b9b567fce
+  shape: program_cashflows.csv 11 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/cost-benefit-analysis-in-public-policy-5d34a0a56163
+  license: MIT
+  refresh: python synthetic/cost-benefit-public-health/generate.py
+  load: pd.read_csv(URL)
+  post_id: 5d34a0a56163
+- id: forecasting-opinions-to-data
+  domain: synthetic
+  title: 'Synthetic data for "Forecasting in the Real World: Moving From Opinions to Data"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - series.csv
+  - generate.py
+  sha256:
+    series.csv: 5209867b6864514c67af61c511cb1cb1aaa4d8c7a45c93f4b41d6ee2268534f7
+    generate.py: 934abea87bac00a741d9ee9fc29a1390b930d6825669a2a75168d506929bdf2f
+  shape: series.csv 100 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/forecasting-in-the-real-world-moving-from-opinions-to-data-2ebc24c98bbc
+  license: MIT
+  refresh: python synthetic/forecasting-opinions-to-data/generate.py
+  load: pd.read_csv(URL)
+  post_id: 2ebc24c98bbc
+- id: ito-lemma-stochastic-finance
+  domain: synthetic
+  title: Synthetic data for "Getting Started with Itô's Lemma for Stochastic Finance"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - gbm.csv
+  - ou.csv
+  - standard_normals.csv
+  - generate.py
+  sha256:
+    gbm.csv: 5995ea381cea190890776dd148650a054032abdc488ba645556e57af31c539d6
+    ou.csv: f6e010887b608469ac6d78bfdf990c20f946c4db343424aadcdc40c0a8690ed7
+    standard_normals.csv: 93e4f8112dc688b99dfc5f128cabc3c3c3d22fe2e0cc3fbcc968ec6d9d17e085
+    generate.py: a4d88c38779bef9def97877c8041f6afb34753de9f0ddcefe4e9991295a19e9d
+  shape: gbm.csv 1,001 rows x 3 columns; ou.csv 1,001 rows x 2 columns; standard_normals.csv 10,000 rows x 1 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/getting-started-with-it%C3%B4s-lemma-for-stochastic-finance-6f2bd5202565
+  license: MIT
+  refresh: python synthetic/ito-lemma-stochastic-finance/generate.py
+  load: pd.read_csv(URL)
+  post_id: 6f2bd5202565
+- id: ml-methods-electric-utilities
+  domain: synthetic
+  title: Synthetic data for "Machine Learning Methods for to Electric Utilities (Regression, classification, and clustering)"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - regression_temperature_load.csv
+  - classification_equipment_failure.csv
+  - clustering_load_profiles.csv
+  - generate.py
+  sha256:
+    regression_temperature_load.csv: 2e4e6cdd3b9fea2a48c7ba94ded9feb14898fe072302598f1cd1c51cf983de50
+    classification_equipment_failure.csv: d272e6cb4e549b9824ee586b8fc4104aeb193843626c3f2d7bbe0079579faeb4
+    clustering_load_profiles.csv: e69178370ce3e1d86cac35459a87a93b9dba8a107e2acec660ef3bbe997742ca
+    generate.py: c2c7b8fdf9262824c7588c42f44e9a85f9692c29ae0e79f76e79661e69f247fd
+  shape: regression_temperature_load.csv 200 rows x 2 columns; classification_equipment_failure.csv 200 rows x 3 columns;
+    clustering_load_profiles.csv 150 rows x 24 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/machine-learning-methods-for-to-electric-utilities-regression-classification-and-clustering-cf6ed4275f5e
+  license: MIT
+  refresh: python synthetic/ml-methods-electric-utilities/generate.py
+  load: pd.read_csv(URL)
+  post_id: cf6ed4275f5e
+- id: ml-power-utilities-intro
+  domain: synthetic
+  title: Synthetic data for "Machine Learning in Power and Utilities"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - daily_load.csv
+  - generate.py
+  sha256:
+    daily_load.csv: f1ebe92caba843861643239d31b39e44b0b4db20187a0a68a9f6ccc5e2accdb6
+    generate.py: 880a76a5f1f5a9853d8bab194fbccf14c5c94102d3ee70181e449f2c249b710b
+  shape: daily_load.csv 365 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/machine-learning-in-power-and-utilities-8a5aa9aa3341
+  license: MIT
+  refresh: python synthetic/ml-power-utilities-intro/generate.py
+  load: pd.read_csv(URL)
+  post_id: 8a5aa9aa3341
+- id: martingales-quant-finance
+  domain: synthetic
+  title: Synthetic data for "Martingales in Quantitative Finance"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - binomial_path.csv
+  - exponential_martingale.csv
+  - girsanov.csv
+  - generate.py
+  sha256:
+    binomial_path.csv: ffee578807eebf11966836010aac5134f315710428b8edc0b5e41afe17e1f9b3
+    exponential_martingale.csv: 0c9d5ac24fb4cc464bf83952c64235a8e0563f390e3bb0534df5346be2a04cec
+    girsanov.csv: cd8202611a2c25c5c188cc8670b08f43d08f79e5025f296c3154f6126bfa51ae
+    generate.py: 6156cadb625660454654ebd57902b4785d2304bb5b63bfd985f5d6c739d68d77
+  shape: binomial_path.csv 51 rows x 2 columns; exponential_martingale.csv 1,001 rows x 3 columns; girsanov.csv 1,001 rows
+    x 3 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/martingales-in-quantitative-finance-2edba81c22a5
+  license: MIT
+  refresh: python synthetic/martingales-quant-finance/generate.py
+  load: pd.read_csv(URL)
+  post_id: 2edba81c22a5
+- id: ml-imputation-agricultural-yields
+  domain: synthetic
+  title: Synthetic data for "Maximum Likelihood Imputation for Missing Time Series in Agricultural Economics"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - yields.csv
+  - generate.py
+  sha256:
+    yields.csv: 6b8ea507d661dbe47ed13c4f440196d28cc5e0b9c5ca3cd5abbed06b540d7f02
+    generate.py: f0bdc4bc8ad35168cfdf7a23f9cc841a7a492b71f4df71798432f60d52a20939
+  shape: yields.csv 20 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/maximum-likelihood-imputation-for-missing-time-series-in-agricultural-economics-bca8cf727185
+  license: MIT
+  refresh: python synthetic/ml-imputation-agricultural-yields/generate.py
+  load: pd.read_csv(URL)
+  post_id: bca8cf727185
+- id: asset-prices-stochastic-processes
+  domain: synthetic
+  title: Synthetic data for "Modeling Asset Prices with Time Series and Stochastic Processes"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - wiener.csv
+  - gbm.csv
+  - generate.py
+  sha256:
+    wiener.csv: 3daa10f135ed5ce6fb63189f5444847810bd347a49a894e75015c6e2002288a8
+    gbm.csv: 56b49239352cce46ca02a8ad27ffd8f14e166c9a4d5cc9ef6d502d7bbbbba1d1
+    generate.py: f03e470ae7574e1b7be15fc02c79f7ed91c43103180d818b6b31874502e8bb9e
+  shape: wiener.csv 1,001 rows x 2 columns; gbm.csv 1,001 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/modeling-asset-prices-with-time-series-and-stochastic-processes-743977631052
+  license: MIT
+  refresh: python synthetic/asset-prices-stochastic-processes/generate.py
+  load: pd.read_csv(URL)
+  post_id: '743977631052'
+- id: storm-outage-prediction
+  domain: synthetic
+  title: 'Synthetic data for "Outage Prediction and Reliability Analytics: Storm-driven outage risk prediction and long-term..."'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - storm_outages.csv
+  - generate.py
+  sha256:
+    storm_outages.csv: fed39f34134992c0d758cb09207bc2c165b5316bdb2c088778f6c0ef29af3901
+    generate.py: c332633e1469332f3323d664ffc4e544cbb698bdbe27b96fc0a9e753d37aeb8a
+  shape: storm_outages.csv 1,500 rows x 5 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/outage-prediction-and-reliability-analytics-storm-driven-outage-risk-prediction-and-long-term-7b98623dbee8
+  license: MIT
+  refresh: python synthetic/storm-outage-prediction/generate.py
+  load: pd.read_csv(URL)
+  post_id: 7b98623dbee8
+- id: patterns-time-series-beehive
+  domain: synthetic
+  title: Synthetic data for "Patterns in Time Series for Forecasting"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - beehive.csv
+  - generate.py
+  sha256:
+    beehive.csv: 2dbc66fd0165a4740e0114ff58b7b970cf152b0c3440e2037ce8f84c6ca74e94
+    generate.py: 5ba4c845786645bd480e75eec4dcd1e133a9b8910a8c057a36af4d833fd2ef06
+  shape: beehive.csv 48 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/patterns-in-time-series-for-forecasting-8a0d3ad3b7f5
+  license: MIT
+  refresh: python synthetic/patterns-time-series-beehive/generate.py
+  load: pd.read_csv(URL)
+  post_id: 8a0d3ad3b7f5
+- id: portfolio-management-quant-finance
+  domain: synthetic
+  title: Synthetic data for "Portfolio Management in Quant Finance"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - asset_returns.csv
+  - random_portfolios.csv
+  - market_asset_returns.csv
+  - generate.py
+  sha256:
+    asset_returns.csv: 2d165b57acefb2147776b36b3ff2a6d72679b5dfc242487243c16102bed34dd3
+    random_portfolios.csv: 4c146dd318c100ca4634d4b1fdede712500c659f8ab643fcd5ebb4c093d58295
+    market_asset_returns.csv: becaf0ff3819895d3d3b957bb8251e98c3fd03406b4fc39ca3fc8726f247b76e
+    generate.py: 1caaf0383fcf67257424d93c6725773923c6b862d500e8bf3248c75e05a0e64c
+  shape: asset_returns.csv 1,000 rows x 4 columns; random_portfolios.csv 1,000 rows x 3 columns; market_asset_returns.csv
+    1,000 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/portfolio-management-in-quant-finance-e7625cc3fbe9
+  license: MIT
+  refresh: python synthetic/portfolio-management-quant-finance/generate.py
+  load: pd.read_csv(URL)
+  post_id: e7625cc3fbe9
+- id: predictive-maintenance-grid-assets
+  domain: synthetic
+  title: 'Synthetic data for "Predictive Maintenance for Grid Assets: Condition-based maintenance with classification and
+    anomaly..."'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - transformer_scada.csv
+  - generate.py
+  sha256:
+    transformer_scada.csv: bc426eeae97e077301d44773e09b90da375e4d74e9338fe8973888ad776d69f0
+    generate.py: bdaad72efb85e17487c4af1a32dce40b0940c35d078d30cc484c00e5589cc4a6
+  shape: transformer_scada.csv 2,000 rows x 5 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/predictive-maintenance-for-grid-assets-condition-based-maintenance-with-classification-and-anomaly-689ab3490a11
+  license: MIT
+  refresh: python synthetic/predictive-maintenance-grid-assets/generate.py
+  load: pd.read_csv(URL)
+  post_id: 689ab3490a11
+- id: transition-densities-pdes
+  domain: synthetic
+  title: Synthetic data for "Transition Densities and Partial Differential Equations in Quantitative Finance"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - trinomial_path.csv
+  - fokker_planck_density.csv
+  - generate.py
+  sha256:
+    trinomial_path.csv: bab6f9d3917249323e04b3d9fe9c3cf6f60df2b9b4d503adcf6695157a95e207
+    fokker_planck_density.csv: a5db535cd01561007b7a3bb4d9b43bc6b082d8118f9553413324f876a3f46862
+    generate.py: 150f10db564a9687d0d3162a4690c3de212f45f6af35b71c9d8be477ecb38b91
+  shape: trinomial_path.csv 101 rows x 2 columns; fokker_planck_density.csv 500 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/transition-densities-and-partial-differential-equations-in-quantitative-finance-eceae7d8beb3
+  license: MIT
+  refresh: python synthetic/transition-densities-pdes/generate.py
+  load: pd.read_csv(URL)
+  post_id: eceae7d8beb3
+- id: tslearn-intro
+  domain: synthetic
+  title: Synthetic data for "tslearn for Time Series Analysis with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - classification_200x50.csv
+  - clustering_100x50.csv
+  - cross_validation_200x50.csv
+  - generate.py
+  sha256:
+    classification_200x50.csv: 115d9b87d97ccf455789bf3b0a06df5bc75669a412b323d2517c441b90065b01
+    clustering_100x50.csv: 02ed37090a8e3298030a361c564f7dcba7a601ad282765ee3ef36c422da26717
+    cross_validation_200x50.csv: 4da30786cbf60a39daf6e340b674c216570f9d04b5ec401bc01f34683c17a22b
+    generate.py: e6a7ef434e34e6328e54e4a1076a686c4c996ffd2086ad2cc4ee4258884e3438
+  shape: classification_200x50.csv 200 rows x 51 columns; clustering_100x50.csv 100 rows x 50 columns; cross_validation_200x50.csv
+    200 rows x 51 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/tslearn-for-time-series-analysis-with-python-237b5139c67e
+  license: MIT
+  refresh: python synthetic/tslearn-intro/generate.py
+  load: pd.read_csv(URL)
+  post_id: 237b5139c67e
+- id: algorithmic-composition-music
+  domain: synthetic
+  title: Synthetic data for "Algorithmic Composition and Generative Music"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - random_melody.csv
+  - markov_melody.csv
+  - generate.py
+  sha256:
+    random_melody.csv: 31cc5d3ff4c8a863656b88861dab4ea1a8b495e6fab5a7f1d589b5d664e43052
+    markov_melody.csv: 2c76458b988d5b088f5b37b0ef1474a078afa82830d5e60c2cee586914e8ac60
+    generate.py: 0cf01a05b8d461894b72928ef179631656207aa1c7a0d7ca259697bee7e6136a
+  shape: random_melody.csv 8 rows x 2 columns; markov_melody.csv 11 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 120 added because the article sets none
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/algorithmic-composition-music/generate.py
+  load: pd.read_csv(URL)
+  post_id: 8d149f450653
+- id: pipeline-corrosion-risk
+  domain: synthetic
+  title: Synthetic data for "Identifying Pipeline Corrosion Risk Using ML for Integrity Management"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - pipeline_joints.csv
+  - generate.py
+  sha256:
+    pipeline_joints.csv: 8cd963b1fa30474354227bbbcfbbd2c432ed041ea5a2bee598aaa308bbb25fec
+    generate.py: fe0e7c4428487ad62c4259aca75736e139855ae07596c8296e3bcdc18ecf517e
+  shape: pipeline_joints.csv 5,000 rows x 10 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/identifying-pipeline-corrosion-risk-using-ml-for-integrity-management-f185ffd5e007
+  license: MIT
+  refresh: python synthetic/pipeline-corrosion-risk/generate.py
+  load: pd.read_csv(URL)
+  post_id: f185ffd5e007
+- id: metallurgical-recovery-mining
+  domain: synthetic
+  title: Synthetic data for "Predicting Metallurgical Recovery for Mining with Machine Learning"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - ore_recovery.csv
+  - generate.py
+  sha256:
+    ore_recovery.csv: af2c241c9013b23925695aa7575d8cc805ada4ded7c6221a96f6c5dca526f5da
+    generate.py: a7fa6d18982ed9c2792999c397671c10373f9d444be31cc010262bf71f207c70
+  shape: ore_recovery.csv 1,000 rows x 11 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/predicting-metallurgical-recovery-for-mining-with-machine-learning-a54f8f0de66c
+  license: MIT
+  refresh: python synthetic/metallurgical-recovery-mining/generate.py
+  load: pd.read_csv(URL)
+  post_id: a54f8f0de66c
+- id: log-analysis-it-time-series
+  domain: synthetic
+  title: Synthetic data for "Log Analysis Using Time Series for IT Professionals"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - logs.csv
+  - generate.py
+  sha256:
+    logs.csv: 6072752983e49a18675f0431f1ec76561aa3912f2439899d269276f551010ebb
+    generate.py: 0308fc9d3d80dac9d21607c342659ca4bfb95197acd2ae578a27b866af0dd39b
+  shape: logs.csv 2 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/log-analysis-it-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 3079eea0745c
+- id: pipeline-surge-surrogate
+  domain: synthetic
+  title: Synthetic data for "Using ML for Surge and Overpressure Surrogate Modeling for Real-Time Pipeline Transient Analysis"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - surge_scenarios_walkthrough.csv
+  - surge_scenarios.csv
+  - generate.py
+  sha256:
+    surge_scenarios_walkthrough.csv: 8de90cb388920946e6d793a9f047694b84b70ccf31287bf0737e22d5b396118f
+    surge_scenarios.csv: 9d3d2c36921ebcd96885f9804f5eec34e39c16dca2c08dcf625139794cf9a4c8
+    generate.py: a7c27d0c96cd968e1b65b08f842a489bb687fab79e28747c5b90531213c5d3e9
+  shape: surge_scenarios_walkthrough.csv 5,000 rows x 7 columns; surge_scenarios.csv 5,000 rows x 7 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/using-ml-for-surge-and-overpressure-surrogate-modeling-for-real-time-pipeline-transient-analysis-3ba2419dfd19
+  license: MIT
+  refresh: python synthetic/pipeline-surge-surrogate/generate.py
+  load: pd.read_csv(URL)
+  post_id: 3ba2419dfd19
+- id: measuring-error-business-analytics
+  domain: synthetic
+  title: Synthetic data for "Why Measuring Error Matters in Business Analytics and How to Do It"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - regression_example.csv
+  - classification_example.csv
+  - kpi_control_chart.csv
+  - generate.py
+  sha256:
+    regression_example.csv: c2858b477abcb525e1d8afe024834ac158b3eb2a2009d9c5240698fad346fa65
+    classification_example.csv: 244e619cc202bdb924e97ddedacc0e962a5a3871c08c7707f4be115ff4a583e9
+    kpi_control_chart.csv: 556f20e159732c2e741452395835a1633a37740d9cff77e6485564cff3a306b6
+    generate.py: 265c89474e38ebaa91ef376e42bc76c7215ca2fde98277e9768ac0e6c10c7555
+  shape: regression_example.csv 3 rows x 2 columns; classification_example.csv 5 rows x 3 columns; kpi_control_chart.csv
+    100 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/why-measuring-error-matters-in-business-analytics-and-how-to-do-it-2ef47d2d5dc1
+  license: MIT
+  refresh: python synthetic/measuring-error-business-analytics/generate.py
+  load: pd.read_csv(URL)
+  post_id: 2ef47d2d5dc1
+- id: customer-analytics-demand-response
+  domain: synthetic
+  title: 'Synthetic data for "Customer Analytics and Demand Response: AMI-driven segmentation and targeting for effective
+    demand..."'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - smart_meter_hourly.csv
+  - generate.py
+  sha256:
+    smart_meter_hourly.csv: bd0e65e185a9be12e719c126009925d739f3682c8308569ed9852cf4a45da284
+    generate.py: 787d244d3c41fab6746b340cdbfa5b74757829a006cc9cb21afc3fc785a1c9b3
+  shape: smart_meter_hourly.csv 336 rows x 201 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/customer-analytics-and-demand-response-ami-driven-segmentation-and-targeting-for-effective-demand-540059580b23
+  license: MIT
+  refresh: python synthetic/customer-analytics-demand-response/generate.py
+  load: pd.read_csv(URL)
+  post_id: 540059580b23
+- id: arch-volatility
+  domain: synthetic
+  title: Synthetic data for "Exploring Volatility with ARCH Models for Time Series Forecasting in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - arch_returns.csv
+  - generate.py
+  sha256:
+    arch_returns.csv: 9ed96c6716e5863da26e9907bf3570986505e4fe64240cb93d6f0862eeb272a3
+    generate.py: f6f12ed7a7dfffa28bd90bf3f554e4d868df7b7028e70e2e88f3ab46d3d8bc40
+  shape: arch_returns.csv 1,000 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/exploring-volatility-with-arch-models-for-time-series-forecasting-in-python-53966b72c1ce
+  license: MIT
+  refresh: python synthetic/arch-volatility/generate.py
+  load: pd.read_csv(URL)
+  post_id: 53966b72c1ce
+- id: linear-algebra-fast-inference
+  domain: synthetic
+  title: 'Synthetic data for "Linear Algebra for Fast Inference: Converting Models to Matrix Operations"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - logistic_train.csv
+  - generate.py
+  sha256:
+    logistic_train.csv: 25cd6704d269e2f64a38177f46d87ebf4af812632274d2f6001db949db7acf7b
+    generate.py: dc30a14850735eb94a21ec133188f35995027276741b655b9d7fea268ddab330
+  shape: logistic_train.csv 100 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/linear-algebra-for-fast-inference-converting-models-to-matrix-operations-9c2be3979711
+  license: MIT
+  refresh: python synthetic/linear-algebra-fast-inference/generate.py
+  load: pd.read_csv(URL)
+  post_id: 9c2be3979711
+- id: model-residuals-time-series
+  domain: synthetic
+  title: Synthetic data for "Model Residuals in Time Series Analysis"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - actual_predicted.csv
+  - generate.py
+  sha256:
+    actual_predicted.csv: f73912005687c160c05cbb1ebbf6b01fa93d7a1b8d3dde3803d1ddc437d29153
+    generate.py: 88dc592d63f350f94de17022d0478a161490455cb2602651427d70281a195f4a
+  shape: actual_predicted.csv 100 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/model-residuals-in-time-series-analysis-66ad7aed30f9
+  license: MIT
+  refresh: python synthetic/model-residuals-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 66ad7aed30f9
+- id: spc-time-series
+  domain: synthetic
+  title: Synthetic data for "Statistical Process Control (SPC) with Time Series Analytics"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - process_values.csv
+  - generate.py
+  sha256:
+    process_values.csv: 8b74e9d56df2385c01ba007bc17b6a5924ea238d991d9527c2b4d5cda9bc0f5b
+    generate.py: 9a8a115c77553bed1341531f1545ca8e678ea6ed671a16303ca33a1daed22b67
+  shape: process_values.csv 100 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/statistical-process-control-spc-with-time-series-analytics-a65b06661dc2
+  license: MIT
+  refresh: python synthetic/spc-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: a65b06661dc2
+- id: kpss-dickey-fuller
+  domain: synthetic
+  title: Synthetic data for "Testing Time Series Stationarity with KPSS and Dickey-Fuller"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - stationary_vs_random_walk.csv
+  - generate.py
+  sha256:
+    stationary_vs_random_walk.csv: 3b05311d0ea2e9ff443bfea95f41c7b28377ce26aec44e26db8933962bb92418
+    generate.py: 094b7c99b36282cc13fa825cefc461cda186455c6152688b34e2bfda82add293
+  shape: stationary_vs_random_walk.csv 500 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/testing-time-series-stationarity-with-kpss-and-dickey-fuller-42fbee097d37
+  license: MIT
+  refresh: python synthetic/kpss-dickey-fuller/generate.py
+  load: pd.read_csv(URL)
+  post_id: 42fbee097d37
+- id: classification-for-forecasting
+  domain: synthetic
+  title: Synthetic data for "Using Classification Model for Time Series Forecasting with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - features_target.csv
+  - generate.py
+  sha256:
+    features_target.csv: da376995af5254517678584dc52703b46ff9c0f0542f4458dd8054758bcff7dd
+    generate.py: 363eed78e7e17b0cbf6298d9f73141b88e50af87e750e8a5892808b85cb6665b
+  shape: features_target.csv 495 rows x 10 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/using-classification-model-for-time-series-forecasting-with-python-d74a1021a5c4
+  license: MIT
+  refresh: python synthetic/classification-for-forecasting/generate.py
+  load: pd.read_csv(URL)
+  post_id: d74a1021a5c4
+- id: pyg-temporal-forecasting
+  domain: synthetic
+  title: Synthetic data for "Time Series Forecasting with PyG Temporal in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - node_features.csv
+  - edge_weights.csv
+  - generate.py
+  sha256:
+    node_features.csv: b0328c39ed0de236ee0c202768a392e1c6522f10c43d5b3d80b92ff46b9175d1
+    edge_weights.csv: 258979ceb9282078fa6524b7b1952d37d91c3980e1b75e8438a2afd9f8565058
+    generate.py: 0637010f474345bb9c9b69d11b648bf22311d93e8b54a6a8f44d479eec4e328b
+  shape: node_features.csv 20 rows x 6 columns; edge_weights.csv 20 rows x 21 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/pyg-temporal-forecasting/generate.py
+  load: pd.read_csv(URL)
+  post_id: e93355e0dfed
+- id: ensemble-boosting-stacking-bagging
+  domain: synthetic
+  title: Synthetic data for "Boosting, Stacking, and Bagging for Ensemble Models for Time Series Analysis with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - random_walk.csv
+  - generate.py
+  sha256:
+    random_walk.csv: af82ecc7957b7acca8d492bf92ad254cc37032341ebec93fc846a9930f3821de
+    generate.py: df8e53f84804ff989b1330c6f8defac5d538ac012942a3d441b29b47f100ff89
+  shape: random_walk.csv 365 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/boosting-stacking-and-bagging-for-ensemble-models-for-time-series-analysis-with-python-d74ab9026782
+  license: MIT
+  refresh: python synthetic/ensemble-boosting-stacking-bagging/generate.py
+  load: pd.read_csv(URL)
+  post_id: d74ab9026782
+- id: facilities-demand-return-to-office
+  domain: synthetic
+  title: Synthetic data for "Forecasting Facilities Demand using Time Series Analysis for Return-to-Office Policies"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - badge_events.csv
+  - generate.py
+  sha256:
+    badge_events.csv: c6b8113b4bed4f923ec26b80b341e230a171a4ec7f37bc54f56b216ace91f10a
+    generate.py: 9bbabbbaeadf7fdcb5060388c186f08e772b7dd2d377b6da71e0c065551e9caa
+  shape: badge_events.csv 180,104 rows x 5 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/forecasting-facilities-demand-using-time-series-analysis-for-return-to-office-policies-c388bd664e98
+  license: MIT
+  refresh: python synthetic/facilities-demand-return-to-office/generate.py
+  load: pd.read_csv(URL)
+  post_id: c388bd664e98
+- id: histograms-econometrics
+  domain: synthetic
+  title: Synthetic data for "Histograms in Econometric Analysis"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - incomes.csv
+  - generate.py
+  sha256:
+    incomes.csv: 9e8e3c41ac4db58197b8710478c327a0ca49ae029615ba5e6d77f6bf49334ce1
+    generate.py: a81bb328eb214ad57e50f8a9d2652f379f828e0ac78b7f66aef12ae14d404898
+  shape: incomes.csv 1,000 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/histograms-in-econometric-analysis-3c352e011f4e
+  license: MIT
+  refresh: python synthetic/histograms-econometrics/generate.py
+  load: pd.read_csv(URL)
+  post_id: 3c352e011f4e
+- id: neural-networks-tensorflow-keras
+  domain: synthetic
+  title: Synthetic data for "Neural Networks for Time Series with Tensorflow Keras in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - trend_sine.csv
+  - generate.py
+  sha256:
+    trend_sine.csv: 0390c24edde74821a15aec109cf22ae93f09c69302026b2eb3a98236ac1d4cae
+    generate.py: 358c3d224d286919b962aa73b847a7b404d65a45df11a3bdb7f9723a5bd5fa04
+  shape: trend_sine.csv 100 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/neural-networks-for-time-series-with-tensorflow-keras-in-python-0479918268f1
+  license: MIT
+  refresh: python synthetic/neural-networks-tensorflow-keras/generate.py
+  load: pd.read_csv(URL)
+  post_id: 0479918268f1
+- id: forecasting-model-benchmark-script
+  domain: synthetic
+  title: Synthetic data for "Below is a Python script to test all the models from the chapters you've explored (e.g.,"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - random_walk_daily.csv
+  - generate.py
+  sha256:
+    random_walk_daily.csv: 939e0b1610b18e96349a20b7fdaeeced62ad62aaed912694da1f99aa921ae3f7
+    generate.py: b27d257e4e1b411a61d9e6d8492dfbfd0e855418351b88fd3a2049d8d2982148
+  shape: random_walk_daily.csv 500 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/forecasting-model-benchmark-script/generate.py
+  load: pd.read_csv(URL)
+  post_id: f5c2121d770a
+- id: financial-engineering-time-series
+  domain: synthetic
+  title: Synthetic data for "Financial Engineering and Time Series Analytics"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - prices.csv
+  - lstm_random_inputs.csv
+  - generate.py
+  sha256:
+    prices.csv: b58de078f7e964d7ec307b858ce28b0b52b43c9e0289161c7c2c7918700762e3
+    lstm_random_inputs.csv: 8068d7bcbd8f3565675e8ecaf149288efc372f5fe0b950e1f926c152c1497abf
+    generate.py: b11a27494371bdba33becc7b69db4b9f2d8c60e56dcd4910999bd7ab9c3d0039
+  shape: prices.csv 6 rows x 2 columns; lstm_random_inputs.csv 100 rows x 11 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/financial-engineering-and-time-series-analytics-560f024db271
+  license: MIT
+  refresh: python synthetic/financial-engineering-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 560f024db271
+- id: flow-assurance-wax-hydrate
+  domain: synthetic
+  title: 'Synthetic data for "Flow Assurance Risk Prediction: Preventing Wax and Hydrate Blockages in Subsea Pipelines"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - pipeline_telemetry.csv
+  - generate.py
+  sha256:
+    pipeline_telemetry.csv: 17d1f22394de8ca24bca5c605253e9fd1827a8562c6cdf709dcb96d0a8f87182
+    generate.py: 5f6704f7d4b1c57d513014dfba659ddd401879e9cb5bba8749214960cebd359a
+  shape: pipeline_telemetry.csv 4,000 rows x 10 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/flow-assurance-risk-prediction-preventing-wax-and-hydrate-blockages-in-subsea-pipelines-3b78edadb561
+  license: MIT
+  refresh: python synthetic/flow-assurance-wax-hydrate/generate.py
+  load: pd.read_csv(URL)
+  post_id: 3b78edadb561
+- id: moving-averages-time-series
+  domain: synthetic
+  title: Synthetic data for "Moving Averages in Time Series Analysis"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - small_series.csv
+  - stock_prices.csv
+  - generate.py
+  sha256:
+    small_series.csv: 75f9b5c7d3a27e67d2ab9dfb5bf8eda49893314fb732eddbdd6a239d11562702
+    stock_prices.csv: c7f07210e17dda324ca1b71afc9c07c6c17bb4a434a26e66326b28b819053ef2
+    generate.py: 5aae4ea022dbb87f214c281a7564341630d277c6663bd66bd69e5ece146484cb
+  shape: small_series.csv 10 rows x 2 columns; stock_prices.csv 200 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/moving-averages-in-time-series-analysis-9739352378a5
+  license: MIT
+  refresh: python synthetic/moving-averages-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 9739352378a5
+- id: pickett-plot
+  domain: synthetic
+  title: Synthetic data for "Pickett Plot for Formation Evaluation in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - pickett_points.csv
+  - generate.py
+  sha256:
+    pickett_points.csv: 4f46bed2d26b15c266a2846573f1d2d7e08eb78956cdc0b9547cb0fe76bb6c07
+    generate.py: 657c4139f85bbab176eff7b5e90c29bed64ef7567d745363b67d8b0049bf3b26
+  shape: pickett_points.csv 220 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/pickett-plot-for-formation-evaluation-in-python-b315a146f69d
+  license: MIT
+  refresh: python synthetic/pickett-plot/generate.py
+  load: pd.read_csv(URL)
+  post_id: b315a146f69d
+- id: pipeline-scada-forecasting
+  domain: synthetic
+  title: 'Synthetic data for "Pipeline SCADA Forecasting: Predicting Flow and Pressure with Physics-Informed Machine Learning
+    in..."'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - pipeline_scada_hourly.csv
+  - generate.py
+  sha256:
+    pipeline_scada_hourly.csv: bb52a39bdc497934513574d31cbfaefc5d13c9decb9d0be640e894786bab36bd
+    generate.py: 35e52d9b002d88b3e9ad0bac672cabaa827ee8d94b1409637d84c2a65cab04ef
+  shape: pipeline_scada_hourly.csv 672 rows x 6 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/pipeline-scada-forecasting-predicting-flow-and-pressure-with-physics-informed-machine-learning-in-e15dcf3c7cea
+  license: MIT
+  refresh: python synthetic/pipeline-scada-forecasting/generate.py
+  load: pd.read_csv(URL)
+  post_id: e15dcf3c7cea
+- id: power-portfolio-risk
+  domain: synthetic
+  title: Synthetic data for "Preventing Catastrophic Losses in Real-Time Risk Management for Power Portfolios"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - price_history.csv
+  - positions.csv
+  - generate.py
+  sha256:
+    price_history.csv: 4fa8f7addf9a3f04ec164c1ac2dbbe2f0c1e1789e388dff014e479bcf46f0228
+    positions.csv: cb82ddaf6ce3f51671852ed1c86ea26e31d741e19118f644f82f05626a850d79
+    generate.py: a2f8d624864490552675296c82bbd8605d9f4cedf92a744689d82e61bafd84d4
+  shape: price_history.csv 252 rows x 4 columns; positions.csv 3 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/preventing-catastrophic-losses-in-real-time-risk-management-for-power-portfolios-29d634748882
+  license: MIT
+  refresh: python synthetic/power-portfolio-risk/generate.py
+  load: pd.read_csv(URL)
+  post_id: 29d634748882
+- id: sequential-analysis-time-series
+  domain: synthetic
+  title: Synthetic data for "Sequential Analysis with Time Series Methods"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - golf_swing.csv
+  - wine_spectra.csv
+  - chess_moves.csv
+  - generate.py
+  sha256:
+    golf_swing.csv: d51514a5147af8eb65fb32ed230b981b35b515070bfeb14bf02c688175517896
+    wine_spectra.csv: 39ddc180bb36d83503bad0ec86cbbc6229c8bc6912c0b90ebb43c4b4a0f8e077
+    chess_moves.csv: 7c1133f9fda9ad8a96c7efa094077c6e4ab981b720cc7ce598a37f3106477852
+    generate.py: b470fcc549522d4905939b2350d4ad661d649df31cba94bda85a049b897b67d1
+  shape: golf_swing.csv 100 rows x 2 columns; wine_spectra.csv 5 rows x 4 columns; chess_moves.csv 3 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/sequential-analysis-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 7c15b76576a7
+- id: normal-distribution-matplotlib
+  domain: synthetic
+  title: Synthetic data for "Visualizing the normal distribution with Python and Matplotlib"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - normal_0_1_n1000.csv
+  - normal_50_10_n100000.csv
+  - generate.py
+  sha256:
+    normal_0_1_n1000.csv: cdaebe2fc7bf39d93bdb6fcf7ec6ee2fa72a8415770d50c3d44465d5e42e431e
+    normal_50_10_n100000.csv: f6a07d251029d8bc7046dade4c08298bf681da1cf0ff6b082ad1eff3256952cf
+    generate.py: 1c60cce12d59c422b90bebc0f673d86f6b1af591cacaaad17e092c54e4d17c26
+  shape: normal_0_1_n1000.csv 1,000 rows x 1 columns; normal_50_10_n100000.csv 100,000 rows x 1 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/visualizing-the-normal-distribution-with-python-and-matplotlib-c501e3c594f8
+  license: MIT
+  refresh: python synthetic/normal-distribution-matplotlib/generate.py
+  load: pd.read_csv(URL)
+  post_id: c501e3c594f8
+- id: llm-zero-shot-forecasting
+  domain: synthetic
+  title: Synthetic data for "Large Language Models (LLMs) as Zero-Shot Forecasters for Time Series"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - trend_series.csv
+  - generate.py
+  sha256:
+    trend_series.csv: 44c6930c77748299ce206a93f70a02694d96f1b0b18b4a7e344825e9941b2ffb
+    generate.py: 700e3536afbd132f42dbe338b040a51a26e5dd51fecce2feaa464e9f48e918f4
+  shape: trend_series.csv 50 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/llm-zero-shot-forecasting/generate.py
+  load: pd.read_csv(URL)
+  post_id: 046a54144a22
+- id: microeconometrics-individual-actions
+  domain: synthetic
+  title: Synthetic data for "Microeconometrics for modeling individual level actions"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - ols.csv
+  - panel.csv
+  - iv.csv
+  - logit.csv
+  - tobit.csv
+  - generate.py
+  sha256:
+    ols.csv: 14baa03efd718759d5a93dbd049885bc5b4468283198aa4565cd8179a4f1f765
+    panel.csv: c61f879dd69385e8cc560e62a346b9e4fe61301a15e2080ecb726307c90486dd
+    iv.csv: 29503b0421124a87ede2981074ffa1faff8058f613cc5399cb5d2d8d0fedbbb9
+    logit.csv: 5cff4a7d05e0793fd4dbffcce8e8e71d9af18441da0e69270a3eaa1df6227d83
+    tobit.csv: ca75958f4e41c0be55d1788b2d4f61cf75fe374fed47d1b554952bfd76460eb7
+    generate.py: 505710cad419852075173c1c08f874ae140531cbec4536969ebd7cd676df033d
+  shape: ols.csv 5 rows x 2 columns; panel.csv 6 rows x 4 columns; iv.csv 5 rows x 4 columns; logit.csv 5 rows x 3 columns;
+    tobit.csv 5 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/microeconometrics-for-modeling-individual-level-actions-fa5905da7137
+  license: MIT
+  refresh: python synthetic/microeconometrics-individual-actions/generate.py
+  load: pd.read_csv(URL)
+  post_id: fa5905da7137
+- id: power-dispatch-optimization
+  domain: synthetic
+  title: 'Synthetic data for "Power Generation Dispatch Optimization: Balancing Profit, Reliability, and Sustainability"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - generation_sources.csv
+  - demand_profile.csv
+  - generate.py
+  sha256:
+    generation_sources.csv: 2c347ac821aa3d4535e443e785d26b83191f70cc53bbf997dedd72ebd2fb901b
+    demand_profile.csv: c9039f4858fa4c57d747bf909267dfda87bc1a1f1d4b5d17e8cbd786924639a3
+    generate.py: 6386801556281647439c534647552c60c1729d9fa91668113c821b24507eccc1
+  shape: generation_sources.csv 5 rows x 12 columns; demand_profile.csv 24 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/power-generation-dispatch-optimization-balancing-profit-reliability-and-sustainability-c3d47668a4c2
+  license: MIT
+  refresh: python synthetic/power-dispatch-optimization/generate.py
+  load: pd.read_csv(URL)
+  post_id: c3d47668a4c2
+- id: time-series-hugging-face
+  domain: synthetic
+  title: Synthetic data for "Time Series Analysis with Hugging Face"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - two_class_series.csv
+  - generate.py
+  sha256:
+    two_class_series.csv: 12f87c443da4548a027b5a2c0dee35a3d585b615bb503f560186b26cbb30abf3
+    generate.py: 540ea1ea9f39c12195469f0fdf3969e8226a3353ab14fb7e7fb1d1689372df6e
+  shape: two_class_series.csv 100 rows x 51 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/time-series-hugging-face/generate.py
+  load: pd.read_csv(URL)
+  post_id: f08b5456d081
+- id: ore-grade-sparse-drillholes
+  domain: synthetic
+  title: Synthetic data for "Using Ore Grade Forecasting from Sparse Drillholes to Drive Mining Decisions with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - drillholes.csv
+  - generate.py
+  sha256:
+    drillholes.csv: cb9cac37b8a357f0dbe0d925f8884bf321c1185a41cd6a86e03a095b548277aa
+    generate.py: 76f4f46007489b756af06ae70140912b52e2be1aa8181ec788877f4831ad75d8
+  shape: drillholes.csv 120 rows x 6 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/using-ore-grade-forecasting-from-sparse-drillholes-to-drive-mining-decisions-with-python-a6c30edb6332
+  license: MIT
+  refresh: python synthetic/ore-grade-sparse-drillholes/generate.py
+  load: pd.read_csv(URL)
+  post_id: a6c30edb6332
+- id: mine-tailings-change-detection
+  domain: synthetic
+  title: Synthetic data for "Change Detection with Satellite Monitoring for Mine Tailings using Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - sentinel2_like_observations.csv
+  - insar_displacement.csv
+  - generate.py
+  sha256:
+    sentinel2_like_observations.csv: e7745eaa1902862057d63afeb59d58b5a94d28822029085b75bbc45c9d0c24f9
+    insar_displacement.csv: 7ae7290ee4dd392127de54b86eebd3b6e505dd871d4bce25fe03f0f270f1d148
+    generate.py: 141d97f6e119eb7029d7b0f01f4ba173a516540042d40253aa9309926675460b
+  shape: sentinel2_like_observations.csv 119 rows x 13 columns; insar_displacement.csv 60 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/change-detection-with-satellite-monitorin-for-mine-tailings-using-python-fe9415b09bd8
+  license: MIT
+  refresh: python synthetic/mine-tailings-change-detection/generate.py
+  load: pd.read_csv(URL)
+  post_id: fe9415b09bd8
+- id: ethics-generative-music
+  domain: synthetic
+  title: Synthetic data for "Ethical and Philosophical Considerations"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - melodies_compared.csv
+  - folk_melody.csv
+  - generate.py
+  sha256:
+    melodies_compared.csv: d61f8dc15a65cc6fce1623ab50b03dd4ee6f2247ceccdfd0b1c330c91f2f9640
+    folk_melody.csv: 6855efbb6df4890d64720b5be5a731c29c7e4a678cee0fb525525bf303f79374
+    generate.py: e3ceb3327e3e54376692b8af124bd8ed2b6a61141be2eaffa973b14a48037229
+  shape: melodies_compared.csv 4 rows x 2 columns; folk_melody.csv 8 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: ''
+  license: MIT
+  refresh: python synthetic/ethics-generative-music/generate.py
+  load: pd.read_csv(URL)
+  post_id: 1897ad8914be
+- id: load-forecasting-power-trading
+  domain: synthetic
+  title: Synthetic data for "Getting started with Load Forecasting for Power Trading using Data Analytics for Energy Markets"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - load_curve_one_day.csv
+  - week_ahead_hourly.csv
+  - historical_ten_days.csv
+  - generate.py
+  sha256:
+    load_curve_one_day.csv: fb688f6bd15604f39ddf780f041de98c16749e428d24d955065a15ab12d59078
+    week_ahead_hourly.csv: c557c0c1c459c325e9656d232ed3eb3f13c729527ff1d9c01340d110e3941764
+    historical_ten_days.csv: a49d1d870f17929350ca6bf060441d23ac050215ce1bd7f821ce11a855f1e829
+    generate.py: 7eded958a77f30a82be110e8d94f58af1c028e82f1a4cb6096ce9e1e41429c08
+  shape: load_curve_one_day.csv 24 rows x 6 columns; week_ahead_hourly.csv 168 rows x 8 columns; historical_ten_days.csv
+    240 rows x 6 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/load-forecasting-for-power-trading-getting-started-with-analytics-for-energy-markets-3d6f6762c94f
+  license: MIT
+  refresh: python synthetic/load-forecasting-power-trading/generate.py
+  load: pd.read_csv(URL)
+  post_id: 3d6f6762c94f
+- id: locational-marginal-pricing
+  domain: synthetic
+  title: Synthetic data for "Locational Marginal Pricing for Arbitrage in Power Markets"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - node_lmp_24h.csv
+  - generate.py
+  sha256:
+    node_lmp_24h.csv: 296b29e1e756a2bf28c33a024105fc58ff49ad68aa12a1b7d84da8053414c565
+    generate.py: b76bcfae3a5afd938812b438eb30b3e709597b5bd4f097b6548eea646a7bc203
+  shape: node_lmp_24h.csv 24 rows x 6 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/locational-marginal-pricing-for-arbitrage-in-power-markets-54628ab01a4f
+  license: MIT
+  refresh: python synthetic/locational-marginal-pricing/generate.py
+  load: pd.read_csv(URL)
+  post_id: 54628ab01a4f
+- id: manifolds-geometry-dynamics
+  domain: synthetic
+  title: Synthetic data for "Manifolds and the Geometry of Dynamics for Time Series Analysis"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - lorenz.csv
+  - ccm_pair.csv
+  - stock_bond.csv
+  - generate.py
+  sha256:
+    lorenz.csv: 021bb82fb450846778faf32380796e49d5176ce542e1c69519810cb4f255bd52
+    ccm_pair.csv: 479b2d083e4b64b3b6ebea1c001cd9a48045f6b4aebac477b69f72e24e596306
+    stock_bond.csv: 7f70eef9fc4e7de5740863fc547e0f6ad42f1229e538c0612ad7d84b3c2779c5
+    generate.py: 23efc4d909206a3cfda18d531c6b22bf30de7ee39e361fab84d7da981702be36
+  shape: lorenz.csv 10,000 rows x 4 columns; ccm_pair.csv 1,000 rows x 3 columns; stock_bond.csv 1,000 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/manifolds-and-the-geometry-of-dynamics-for-time-series-analysis-48886b60126d
+  license: MIT
+  refresh: python synthetic/manifolds-geometry-dynamics/generate.py
+  load: pd.read_csv(URL)
+  post_id: 48886b60126d
+- id: simulation-synthetic-time-series
+  domain: synthetic
+  title: Synthetic data for "Simulation and synthetic data in Time Series"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - simulated_series.csv
+  - generate.py
+  sha256:
+    simulated_series.csv: 58f8c53d978b40b93c1014ac58ae6beb9ed6907df591eebba04953c2eaa91b18
+    generate.py: 5cb462803437f48c040cebe8e56e20261afe4b83fec72a2b44be01a4c21e5b8a
+  shape: simulated_series.csv 500 rows x 6 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/simulation-and-synthetic-data-in-time-series-950f1582a2a2
+  license: MIT
+  refresh: python synthetic/simulation-synthetic-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 950f1582a2a2
+- id: bayesian-arima
+  domain: synthetic
+  title: Synthetic data for "Bayesian ARIMA for time series analysis in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - linear_trend.csv
+  - generate.py
+  sha256:
+    linear_trend.csv: 8c5b513abddc7f8cc4bba59a8aebb59a17a8a805de482975961f2296876e078f
+    generate.py: e04cdfc91eeb9dffcb41103318a1d96210258ad33aea9011564614402678e5d2
+  shape: linear_trend.csv 100 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/bayesian-arima-for-time-series-analysis-in-python-aabbfe41dcf0
+  license: MIT
+  refresh: python synthetic/bayesian-arima/generate.py
+  load: pd.read_csv(URL)
+  post_id: aabbfe41dcf0
+- id: state-space-kalman
+  domain: synthetic
+  title: Synthetic data for "State Space Models and Kalman Filtering for Time Series Analysis"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - trajectory.csv
+  - generate.py
+  sha256:
+    trajectory.csv: c276a724cecbd18139cd37a88e3f8b9b31fabd661724cb14305f0d15c6f4d63b
+    generate.py: 0b1a2dce56952f49fead663df03584b37a57f86b75933590b4cc99b712682ccd
+  shape: trajectory.csv 100 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/state-space-models-and-kalman-filtering-for-time-series-analysis-df404ad4cc2b
+  license: MIT
+  refresh: python synthetic/state-space-kalman/generate.py
+  load: pd.read_csv(URL)
+  post_id: df404ad4cc2b
+- id: data-quality-time-series
+  domain: synthetic
+  title: Synthetic data for "Data Quality Assessment and Preprocessing for Time Series"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - irregular_series_with_issues.csv
+  - generate.py
+  sha256:
+    irregular_series_with_issues.csv: 6f763a7c87472660be124f4624e18ee7edc9b3da07977d0cf09f0d77ebb84a3c
+    generate.py: 39a40bc2b66f7c402e60fa74e42b36da63b048c07b8b4c7c4e059dbdf954a11e
+  shape: irregular_series_with_issues.csv 348 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/data-quality-assessment-and-preprocessing-for-time-series-59af0a237dc7
+  license: MIT
+  refresh: python synthetic/data-quality-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 59af0a237dc7
+- id: wellbore-stability
+  domain: synthetic
+  title: Synthetic data for "Wellbore Stability Analysis with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - density_log.csv
+  - generate.py
+  sha256:
+    density_log.csv: 4beb22a4781be3ef68baef68a9cd377758d02a611c8ca462142fa7ba219b91dc
+    generate.py: f7ad5fe2b01ad70c26756daf21a33f771f1f38d9019b22d9a2d11950f6119c11
+  shape: density_log.csv 400 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/wellbore-stability-analysis-with-python-819e8f79dea5
+  license: MIT
+  refresh: python synthetic/wellbore-stability/generate.py
+  load: pd.read_csv(URL)
+  post_id: 819e8f79dea5
+- id: predictive-maintenance-kappa
+  domain: synthetic
+  title: Synthetic data for "Alternative Predictive Maintenance Performance Metrics using Cohen's Kappa, Wilcoxon T, and..."
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - health_states_models.csv
+  - generate.py
+  sha256:
+    health_states_models.csv: fa3ac276a025e13819d802335d247b7d8fa7bdd215c3941666da2f4459033fd1
+    generate.py: e7421cc20adf5cd5a8e4df56f0e6a0bff65ac97e65a190a4b807050d4cca53b3
+  shape: health_states_models.csv 200 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/alternative-predictive-maintenance-performance-metrics-using-cohens-kappa-wilcoxon-t-and-99a2a886ad5f
+  license: MIT
+  refresh: python synthetic/predictive-maintenance-kappa/generate.py
+  load: pd.read_csv(URL)
+  post_id: 99a2a886ad5f
+- id: autogluon-time-series
+  domain: synthetic
+  title: Synthetic data for "AutoGluon for Time Series Forecasting in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - seasonal_sales_three_items.csv
+  - generate.py
+  sha256:
+    seasonal_sales_three_items.csv: 7d798df9e193e049851652d354bfe0cc8e3ca10380dbf339bdc46c22a78ed0dc
+    generate.py: 875f1f1d4a005dd5ba8d19f9f2a39eff4747193e666d1a6d10567fd8af6207be
+  shape: seasonal_sales_three_items.csv 108 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/autogluon-for-time-series-forecasting-in-python-1db0f24faa6c
+  license: MIT
+  refresh: python synthetic/autogluon-time-series/generate.py
+  load: pd.read_csv(URL)
+  post_id: 1db0f24faa6c
+- id: time-series-visualization
+  domain: synthetic
+  title: Synthetic data for "Time Series Visualization with Matplotlib and Plotly"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - daily_values.csv
+  - generate.py
+  sha256:
+    daily_values.csv: 16dd981a11fcb1a3585f151119f7202f6b2748b882717723cdbe530ce5f87173
+    generate.py: 68a2e13885ff26a72d13e629db776674b9243c0553bc2dabc74337f4f870f20d
+  shape: daily_values.csv 100 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/time-series-visualization-with-matplotlib-and-plotly-be27b73cf881
+  license: MIT
+  refresh: python synthetic/time-series-visualization/generate.py
+  load: pd.read_csv(URL)
+  post_id: be27b73cf881
+- id: pipeline-leaks-satellite
+  domain: synthetic
+  title: 'Synthetic data for "Detecting Pipeline Leaks from Space: Multi-Sensor Satellite Monitoring at Scale with Databricks"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - tropomi_like_ch4.csv
+  - generate.py
+  sha256:
+    tropomi_like_ch4.csv: c7cbaad8fa35cb8ea2d5ec541247e981d774e603276f6a56421d1061b7cf93dd
+    generate.py: d94fa06f70e1129faa7dd9d915418faba4f38f174443fe3c5e50c24f15432aeb
+  shape: tropomi_like_ch4.csv 3,100 rows x 8 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/detecting-pipeline-leaks-from-space-multi-sensor-satellite-monitoring-at-scale-with-databricks-6d28bc1e4eea
+  license: MIT
+  refresh: python synthetic/pipeline-leaks-satellite/generate.py
+  load: pd.read_csv(URL)
+  post_id: 6d28bc1e4eea
+- id: regime-switching-models
+  domain: synthetic
+  title: Synthetic data for "Regime Switching Models for Time Series Analysis in Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - regime_series.csv
+  - generate.py
+  sha256:
+    regime_series.csv: 28492ade1f302fc3536501a627d239c47ea70b7b7452c24d06e6d5fd1d34d934
+    generate.py: 3bd75a32c8d4c01e657e8f64de5db9d5aba25f445e7b5700d526b9fdd3fe760b
+  shape: regime_series.csv 500 rows x 3 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/regime-switching-models-for-time-series-analysis-in-python-aaee8398ef13
+  license: MIT
+  refresh: python synthetic/regime-switching-models/generate.py
+  load: pd.read_csv(URL)
+  post_id: aaee8398ef13
+- id: time-series-classification-markets
+  domain: synthetic
+  title: Synthetic data for "Time Series Classification in Financial Markets with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - synthetic_ohlcv.csv
+  - generate.py
+  sha256:
+    synthetic_ohlcv.csv: 70b9540c99b7f908e42916c4cb602da853bda7fa9b6b482a5909c9c6ce59672d
+    generate.py: 1aa48ec1b068f87d81db825cdbbc4d6dba849ed41c677a6109649e1e66ed6bdc
+  shape: synthetic_ohlcv.csv 3,000 rows x 7 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/time-series-classification-in-financial-markets-with-python-409e0ff825bb
+  license: MIT
+  refresh: python synthetic/time-series-classification-markets/generate.py
+  load: pd.read_csv(URL)
+  post_id: 409e0ff825bb
+- id: smart-meter-scada-cleaning
+  domain: synthetic
+  title: Synthetic data for "Data sources, cleaning, resampling, and integration for Electric Utility Analytics"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - smart_meter_sample.csv
+  - scada_frequency.csv
+  - generate.py
+  sha256:
+    smart_meter_sample.csv: 68e275bd757e4e021832b3eb996c9ad7c6c5b9c86d2babfa15c6355558198e3e
+    scada_frequency.csv: ab7fa842644c5be2e5aa8bd67c861ad7d62048d458d82a226b50987799594a24
+    generate.py: fca915fe9aed917d5a38d5b577fe73709f4a305514cf36d367ba55dbcbe438fc
+  shape: smart_meter_sample.csv 96 rows x 2 columns; scada_frequency.csv 1,440 rows x 2 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/data-sources-cleaning-resampling-and-integration-for-electric-utility-analytics-4efb4d20ee01
+  license: MIT
+  refresh: python synthetic/smart-meter-scada-cleaning/generate.py
+  load: pd.read_csv(URL)
+  post_id: 4efb4d20ee01
+- id: ore-grade-open-geochemistry
+  domain: synthetic
+  title: Synthetic data for "Forecasting Ore Grade Variability with Open Geochemistry and Machine Learning"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - geochemistry_samples.csv
+  - generate.py
+  sha256:
+    geochemistry_samples.csv: 630388be5691ee2b612d0891e69e801d0a222a09adbe117d6e89fabe34a86687
+    generate.py: f1ae79fdc577d5dff7f56e614609cce30d281cab343a2b958cb199230cc61ca1
+  shape: geochemistry_samples.csv 250 rows x 10 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/forecasting-ore-grade-variability-with-open-geochemistry-and-machine-learning-e9b08c45f9af
+  license: MIT
+  refresh: python synthetic/ore-grade-open-geochemistry/generate.py
+  load: pd.read_csv(URL)
+  post_id: e9b08c45f9af
+- id: pipeline-right-of-way-vegetation
+  domain: synthetic
+  title: 'Synthetic data for "Mapping Right-of-Way for Pipeline Management: Looking at Vegetation Patterns with Clustering"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - row_tiles_walkthrough.csv
+  - row_tiles.csv
+  - generate.py
+  sha256:
+    row_tiles_walkthrough.csv: fdf6159b0c528c680fe04c26d6be17c41dfd48ed85bd44a96095bd32879f8d7e
+    row_tiles.csv: a41341bb94a9b7ad142d7dc5dbd1452dfa4a1f4baa14027944dff5f8047a3da6
+    generate.py: 5e5781672fe0cbd01eaf2d79baa28cc3e8f10707338bb8cfc0e10b4c94ff6ea4
+  shape: row_tiles_walkthrough.csv 150 rows x 9 columns; row_tiles.csv 150 rows x 9 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/mapping-right-of-way-for-pipeline-management-looking-at-vegetation-patterns-with-clustering-bf4e2614b24a
+  license: MIT
+  refresh: python synthetic/pipeline-right-of-way-vegetation/generate.py
+  load: pd.read_csv(URL)
+  post_id: bf4e2614b24a
+- id: mine-site-thermal-anomalies
+  domain: synthetic
+  title: 'Synthetic data for "Thermal Anomaly Detection at Mine Sites: Identifying Safety Risks"'
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - modis_like_lst.csv
+  - generate.py
+  sha256:
+    modis_like_lst.csv: 44c12712f866ffe1a5de9be68078908d7e48ef9cb2ed9a510c5fea0a1021e5b0
+    generate.py: 190747de5a4d6b95793edec34c11f5a1b539c44a25bab6493cd702f039b43ce7
+  shape: modis_like_lst.csv 92 rows x 6 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/thermal-anomaly-detection-at-mine-sites-identifying-safety-risks-35d561499694
+  license: MIT
+  refresh: python synthetic/mine-site-thermal-anomalies/generate.py
+  load: pd.read_csv(URL)
+  post_id: 35d561499694
+- id: aerial-inspection-dinov2
+  domain: synthetic
+  title: Synthetic data for "Inspection Infrastructure for Anomalies in Aerial Images with DINOv2"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - tiles.csv
+  - generate.py
+  sha256:
+    tiles.csv: ed60b19f2f4eb5c08305906b8cd5532b8612f0211be31d76ee06bb5da0567668
+    generate.py: 7941ab9879708d4cbac6e95c620f3e3a03dedd50c25e23df111f55a3a48a76e3
+  shape: tiles.csv 10,000 rows x 7 columns
+  source: Article code, copied verbatim from the Medium export
+  source_url: https://medium.com/@kyle-t-jones/inspection-infrastructure-for-anomalies-in-aerial-images-with-dinov2-362dfccd288d
+  license: MIT
+  refresh: python synthetic/aerial-inspection-dinov2/generate.py
+  load: pd.read_csv(URL)
+  post_id: 362dfccd288d
+  notes: generate.py also writes embeddings.npy (10,000 x 384 float32, 15 MB), which is not hosted; run it to rebuild.
+- id: time-series-business-analytics
+  domain: synthetic
+  title: Synthetic data for "Time Series for Business Analytics with Python"
+  hosting: derived
+  why_hosted: Synthetic. generate.py reruns the article's own data code with a fixed seed; no upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/datasets
+  files:
+  - sales_data.csv
+  - beehive.csv
+  - generate.py
+  sha256:
+    sales_data.csv: 08b5509413f849a573b004420853e89f61bc65c380139b0311ea9f0e6adaa7c3
+    beehive.csv: 2dbc66fd0165a4740e0114ff58b7b970cf152b0c3440e2037ce8f84c6ca74e94
+    generate.py: 4e023ff3b530e636d1854fbd107b6f692fb17c1e5abb953fc01d897741d27903
+  shape: sales_data.csv 4 rows x 2 columns; beehive.csv 48 rows x 4 columns
+  source: Article code, copied verbatim from the Medium export; seed 42 added because the article sets none
+  source_url: https://medium.com/@kyle-t-jones/time-series-for-business-analytics-with-python-a92b30eecf62
+  license: MIT
+  refresh: python synthetic/time-series-business-analytics/generate.py
+  load: pd.read_csv(URL)
+  post_id: a92b30eecf62
