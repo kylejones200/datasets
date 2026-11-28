@@ -1,0 +1,7 @@
+# Fetched datasets are not redistributed
+oil-gas/seg-2016-facies/*.csv
+analytics/nyt-us-counties/*.csv
+analytics/airline-passengers/*.csv
+finance/shel-daily-2019-2022/*.csv
+__pycache__/
+.DS_Store

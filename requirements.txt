@@ -1,0 +1,5 @@
+pandas
+pyarrow
+openpyxl
+pyyaml
+# optional: yfinance (for shel-daily-2019-2022)

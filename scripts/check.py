@@ -1,0 +1,53 @@
+"""Check that bundled files exist and load, and optionally that their raw URLs resolve.
+
+Usage:
+    python scripts/check.py [--remote]
+"""
+from __future__ import annotations
+
+import sys
+import urllib.request
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = "https://raw.githubusercontent.com/kylejones200/datasets/main"
+
+
+def load(path: Path) -> int:
+    if path.suffix == ".parquet":
+        return len(pd.read_parquet(path))
+    if path.suffix == ".xlsx":
+        return len(pd.read_excel(path))
+    if path.suffix == ".csv":
+        skip = 4 if path.name.startswith("Net_generation_") else 0
+        return len(pd.read_csv(path, skiprows=skip))
+    return path.stat().st_size and 1
+
+
+def main(remote: bool) -> int:
+    failures = 0
+    for ds in yaml.safe_load((ROOT / "catalog.yaml").read_text())["datasets"]:
+        if ds["status"] != "bundled":
+            continue
+        for f in ds["files"]:
+            rel = f"{ds['domain']}/{ds['id']}/{f}"
+            p = ROOT / rel
+            try:
+                n = load(p)
+                msg = f"ok    {rel}  ({n:,} rows)"
+                if remote:
+                    req = urllib.request.Request(f"{RAW}/{rel}", method="HEAD")
+                    code = urllib.request.urlopen(req, timeout=30).status
+                    msg += f"  HTTP {code}"
+                print(msg)
+            except Exception as e:  # noqa: BLE001
+                failures += 1
+                print(f"FAIL  {rel}  {e}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main("--remote" in sys.argv))
