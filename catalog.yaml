@@ -227,18 +227,85 @@ datasets:
   load: |
     pd.read_csv("oil-gas/nd-production/merged_mpr_data.csv", dtype={"API_WELLNO": str}, parse_dates=["ReportDate"])
   notes: NDIC publishes one file per month at https://www.dmr.nd.gov/oilgas/mpr/YYYY_MM.xlsx (sheet Oil). fetch.py
-    caches those files in mpr/, stacks them as published into merged_mpr_data.csv, and writes one row per well
-    (latest operator, name, field, pool and location, plus first and last report month) to north_dakota_wells.csv.
-    mpr_sha256.csv records the SHA-256 of every monthly file as downloaded on 2026-11-27; fetch.py warns when a
-    month no longer matches. Open until the article code is read. Which months did each article use? How was
-    merged_mpr_data_pdf.csv parsed from the pre-2015 PDF reports? How were north_dakota_production.csv and Bakken.csv
-    cut from the monthly reports?
+    caches those files in mpr/ (ND_CACHE=dir moves the cache), stacks them as published into merged_mpr_data.csv,
+    and writes one row per well (latest operator, name, field, pool and location, plus first and last report month)
+    to north_dakota_wells.csv. mpr_sha256.csv records the SHA-256 of every monthly file as downloaded on 2026-11-27;
+    fetch.py warns when a month no longer matches. The files the articles originally read (north_dakota_production.csv,
+    Bakken.csv, and merged_mpr_data_pdf.csv parsed from the pre-2015 PDF reports) were not preserved. The article
+    code now loads two small extracts built from these monthly files by a build.py in each folder, with the
+    selection frozen in that script - nd-production-well-sample (well-month panel for 500 Bakken wells from 2016-01)
+    and nd-production-map-snapshots (every well, one month per year, with cumulative oil). The pre-2015 PDF reports
+    are not parsed here.
   match:
   - north_dakota_production.csv
   - merged_mpr_data.csv
   - merged_mpr_data_pdf.csv
   - north_dakota_wells.csv
   - Bakken.csv
+- id: nd-production-well-sample
+  domain: oil-gas
+  title: North Dakota monthly well production, sample of 500 Bakken wells (NDIC)
+  hosting: derived
+  why_hosted: Extract of the NDIC monthly reports small enough for article code to load by URL. The full
+    stack (nd-production) is about 450 MB as CSV and stays a link dataset.
+  first_committed: 2026-11-28 in kylejones200/datasets
+  files:
+  - nd_well_sample.parquet
+  - build.py
+  sha256:
+    nd_well_sample.parquet: c5190aca6d09fa9b6a1c1410a9ad331d8c27e66c9afeaef8dace8018569dc70a
+    build.py: 88c377fb4a98beba92d77c1e847e99846331f1c50b616bf6c4e2cc3c5768358e
+  coverage: Jan 2016 to Sep 2026, monthly, 500 wells
+  shape: 58,667 well-months by 16 columns (ReportDate, API_WELLNO, WellName, Company, County, FieldName, Pool,
+    Oil, Wtr, Days, Runs, Gas, GasSold, Lat, Long, Cumulative_Oil)
+  source: North Dakota Industrial Commission, Department of Mineral Resources, Oil and Gas Division, Monthly
+    Production Reports
+  source_url: https://www.dmr.nd.gov/oilgas/mprindex.asp
+  license: Public records of the State of North Dakota
+  refresh: python oil-gas/nd-production-well-sample/build.py (downloads the monthly reports through scripts/fetch.py;
+    ND_CACHE=dir moves the download cache)
+  load: |
+    pd.read_parquet(URL)
+  notes: 'Selection, frozen at the top of build.py: rows with Pool == BAKKEN and ReportDate from 2016-01 to 2026-09;
+    wells with at least 60 months of Oil > 0 in that window (15,029 wells qualify); 500 of them drawn
+    without replacement with numpy.random.default_rng(42) from the qualifying API numbers in sorted order; all of
+    their BAKKEN rows in the window. API_WELLNO is a 14-digit string. Cumulative_Oil is the running sum of Oil per
+    well in report order from 2016-01, not from first production. Built from the May 2015 onward Excel releases only. The files the articles originally read (north_dakota_production.csv, Bakken.csv, merged_mpr_data_pdf.csv) were not preserved, so numbers computed from this extract may differ from those printed in the articles. The SHA-256 is of the file as written by
+    pyarrow 26.0.1; another pyarrow version can write different bytes for the same rows.'
+  match:
+  - nd_well_sample.parquet
+- id: nd-production-map-snapshots
+  domain: oil-gas
+  title: North Dakota well locations and cumulative oil, one month per year (NDIC)
+  hosting: derived
+  why_hosted: Extract of the NDIC monthly reports small enough for article code to load by URL. The full
+    stack (nd-production) is about 450 MB as CSV and stays a link dataset.
+  first_committed: 2026-11-28 in kylejones200/datasets
+  files:
+  - nd_map_snapshots.parquet
+  - build.py
+  sha256:
+    nd_map_snapshots.parquet: b61de05fcdcaf68d64b0c898b548abd9cc1ccf31aafcb7813e2854f08406d447
+    build.py: 0ab4e63140b5e0e885993e2c306006b3e222f8e4d38876d694f10ff81bca5b7b
+  coverage: January of each year 2016 to 2026 plus Sep 2026, every reporting well (24,360 wells)
+  shape: 226,978 rows by 8 columns (ReportDate, API_WELLNO, Lat, Long, County, Pool, Oil, Cumulative_Oil)
+  source: North Dakota Industrial Commission, Department of Mineral Resources, Oil and Gas Division, Monthly
+    Production Reports
+  source_url: https://www.dmr.nd.gov/oilgas/mprindex.asp
+  license: Public records of the State of North Dakota
+  refresh: python oil-gas/nd-production-map-snapshots/build.py (downloads the monthly reports through
+    scripts/fetch.py; ND_CACHE=dir moves the download cache)
+  load: |
+    pd.read_parquet(URL)
+  notes: 'One row per well, pool and snapshot month, for every well in that month''s report, all pools. Cumulative_Oil
+    is the running sum of Oil per well and pool from May 2015 (the first Excel release) through the snapshot month,
+    so wells producing before May 2015 start from zero there. Where a monthly report leaves Oil blank,
+    Oil and Cumulative_Oil are blank on that row and the running sum skips it. Rows are kept as published, including
+    the few well-pool-months that appear twice in one report. Snapshots and the last month are frozen at the top
+    of build.py. Built from the May 2015 onward Excel releases only. The files the articles originally read (north_dakota_production.csv, Bakken.csv, merged_mpr_data_pdf.csv) were not preserved, so numbers computed from this extract may differ from those printed in the articles. The SHA-256 is of the file as written by pyarrow 26.0.1; another pyarrow version can
+    write different bytes for the same rows.'
+  match:
+  - nd_map_snapshots.parquet
 - id: fred-unrate-vintages
   domain: econ
   title: U.S. unemployment rate (UNRATE) real-time vintages

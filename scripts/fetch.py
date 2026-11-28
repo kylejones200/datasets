@@ -127,11 +127,12 @@ ND_BASE = "https://www.dmr.nd.gov/oilgas"
 ND_DIR = ROOT / "oil-gas/nd-production"
 
 
-def nd_production() -> None:
-    """Download NDIC monthly production reports (Excel, May 2015 onward) and stack them.
+def nd_monthly(columns: list[str] | None = None):
+    """Return the NDIC monthly reports (sheet Oil, May 2015 onward) stacked as published.
 
-    ND_START / ND_END (YYYY-MM) limit the months. Raw files are cached in mpr/ and checked
-    against mpr_sha256.csv; months published after that manifest was recorded are reported as new.
+    ND_START / ND_END (YYYY-MM) limit the months. ND_CACHE moves the raw-file cache (default mpr/).
+    Raw files are checked against mpr_sha256.csv; months published after that manifest was recorded
+    are reported as new. columns limits the columns read from each month.
     """
     import re
 
@@ -144,11 +145,12 @@ def nd_production() -> None:
     lo = os.environ.get("ND_START", "0000-00").replace("-", "_")
     hi = os.environ.get("ND_END", "9999-99").replace("-", "_")
     months = [m for m in months if lo <= m <= hi]
+    cache = Path(os.environ.get("ND_CACHE", ND_DIR / "mpr"))
     manifest = ND_DIR / "mpr_sha256.csv"
     recorded = dict(line.split(",") for line in manifest.read_text().split()[1:]) if manifest.exists() else {}
     changed, new, frames = [], [], []
     for m in months:
-        dest = ND_DIR / "mpr" / f"{m}.xlsx"
+        dest = cache / f"{m}.xlsx"
         if not dest.exists():
             _get(f"{ND_BASE}/mpr/{m}.xlsx", dest, quiet=True)
         got = hashlib.sha256(dest.read_bytes()).hexdigest()
@@ -156,8 +158,22 @@ def nd_production() -> None:
             new.append(m)
         elif recorded[m] != got:
             changed.append(m)
-        frames.append(pd.read_excel(dest, sheet_name="Oil", dtype={"API_WELLNO": str}))
+        frames.append(pd.read_excel(dest, sheet_name="Oil", dtype={"API_WELLNO": str}, usecols=columns))
     df = pd.concat(frames, ignore_index=True)
+    print(f"NDIC monthly reports: {len(df):,} well-months, {months[0]} to {months[-1]}")
+    checked = len(months) - len(new)
+    if changed:
+        print(f"   WARNING: {len(changed)} month(s) differ from the recorded version:", ", ".join(changed))
+    elif checked:
+        print(f"   {checked} month(s) match the recorded version")
+    if new:
+        print(f"   {len(new)} month(s) not in mpr_sha256.csv ({new[0]} to {new[-1]})")
+    return df
+
+
+def nd_production() -> None:
+    """Stack the NDIC monthly reports into merged_mpr_data.csv and one row per well into north_dakota_wells.csv."""
+    df = nd_monthly()
     df.to_csv(ND_DIR / "merged_mpr_data.csv", index=False)
     wells = (df.sort_values("ReportDate")
              .groupby("API_WELLNO", as_index=False)
@@ -166,15 +182,8 @@ def nd_production() -> None:
                   Lat=("Lat", "last"), Long=("Long", "last"),
                   FirstReport=("ReportDate", "first"), LastReport=("ReportDate", "last")))
     wells.to_csv(ND_DIR / "north_dakota_wells.csv", index=False)
-    print(f"oil-gas/nd-production/merged_mpr_data.csv  {len(df):,} well-months, {months[0]} to {months[-1]}")
+    print(f"oil-gas/nd-production/merged_mpr_data.csv  {len(df):,} well-months")
     print(f"oil-gas/nd-production/north_dakota_wells.csv  {len(wells):,} wells")
-    checked = len(months) - len(new)
-    if changed:
-        print(f"   WARNING: {len(changed)} month(s) differ from the recorded version:", ", ".join(changed))
-    elif checked:
-        print(f"   {checked} month(s) match the recorded version")
-    if new:
-        print(f"   {len(new)} month(s) not in mpr_sha256.csv ({new[0]} to {new[-1]})")
 
 
 def seg_2016_facies() -> None:
