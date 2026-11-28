@@ -1,6 +1,6 @@
 # ERCOT system load and demand-side resource telemetry, 15-minute
 
-Files are in this folder.
+Snapshot of the version the articles used. ERCOT serves many reports only for a rolling window, so this interval may no longer be downloadable.
 
 | | |
 |---|---|
@@ -9,12 +9,15 @@ Files are in this folder.
 | Source | ERCOT public market information reports |
 | Source URL | https://www.ercot.com/mp/data-products |
 | License | ERCOT public data. Confirm report ID and terms. |
+| First committed | 2025-01-17 in kylejones200/time_series |
 | Refresh | Open question. Which ERCOT report produced these files? |
 
 ## Files
 
-- `ercot_load_data.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/power/ercot-load/ercot_load_data.csv)
-- `ercot_dsr_load_gen.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/power/ercot-load/ercot_dsr_load_gen.csv)
+- `ercot_load_data.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/power/ercot-load/ercot_load_data.csv)  
+  SHA-256 `b3791e2dc373bce8123c62d804a2b0608e347044fa40710ab8387da3d71dfd2e`
+- `ercot_dsr_load_gen.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/power/ercot-load/ercot_dsr_load_gen.csv)  
+  SHA-256 `56875ebb802678615fdfdee19e7e56da76d1dcbace1dab30b55c5e971e9e3cfc`
 
 ## Load
 

@@ -49,17 +49,22 @@ def write_dataset_readme(ds: dict, arts: list[dict]) -> None:
     first = ds["files"][0] if ds.get("files") else ""
     url = f"{RAW}/{ds['domain']}/{ds['id']}/{first}"
     lines = [f"# {ds['title']}", ""]
-    status = {"bundled": "Files are in this folder.",
-              "fetch": f"Not redistributed. Download with `python scripts/fetch.py {ds['id']}`.",
-              "pending": "Not added yet."}[ds["status"]]
+    status = {"link": f"Not hosted here. Download from the original source with `python scripts/fetch.py {ds['id']}`.",
+              "snapshot": "Snapshot of the version the articles used. " + ds.get("why_hosted", ""),
+              "derived": "Built from sources, so there is no upstream file to link to. " + ds.get("why_hosted", ""),
+              "pending": "Not added yet."}[ds["hosting"]]
     lines += [status, ""]
     rows = [("Coverage", ds.get("coverage")), ("Shape", ds.get("shape")), ("Source", ds.get("source")),
-            ("Source URL", ds.get("source_url")), ("License", ds.get("license")), ("Refresh", ds.get("refresh"))]
+            ("Source URL", ds.get("source_url")), ("License", ds.get("license")),
+            ("First committed", ds.get("first_committed")), ("Refresh", ds.get("refresh"))]
     lines += ["| | |", "|---|---|"] + [f"| {k} | {v} |" for k, v in rows if v]
     if ds.get("files"):
         lines += ["", "## Files", ""]
         for f in ds["files"]:
-            lines.append(f"- `{f}`" + (f" ({RAW}/{ds['domain']}/{ds['id']}/{f})" if ds["status"] == "bundled" else ""))
+            sha = ds.get("sha256", {}).get(f)
+            hosted = ds["hosting"] in ("snapshot", "derived")
+            lines.append(f"- `{f}`" + (f" ({RAW}/{ds['domain']}/{ds['id']}/{f})" if hosted else "")
+                         + (f"  \n  SHA-256 `{sha}`" if sha else ""))
     if ds.get("load"):
         load = ds["load"].strip().replace("URL", f'"{url}"')
         lines += ["", "## Load", "", "```python", "import pandas as pd", load, "```"]
@@ -78,16 +83,16 @@ def write_index(catalog: list[dict], arts: list[dict]) -> None:
         count[a["dataset"]] = count.get(a["dataset"], 0) + 1
     head = (ROOT / "scripts" / "README.head.md").read_text()
     lines = [head.rstrip(), "", "## Catalog", "",
-             "| Domain | Dataset | Status | Articles | License |", "|---|---|---|---|---|"]
+             "| Domain | Dataset | Hosting | Articles | License |", "|---|---|---|---|---|"]
     for ds in catalog:
         lic = re.split(r"(?<=[a-z0-9)]\.)\s", ds.get("license", ""))[0]
-        lines.append(f"| {ds['domain']} | [{ds['title']}]({ds['domain']}/{ds['id']}/) | {ds['status']} "
+        lines.append(f"| {ds['domain']} | [{ds['title']}]({ds['domain']}/{ds['id']}/) | {ds['hosting']} "
                      f"| {count.get(ds['id'], 0)} | {lic} |")
     (ROOT / "README.md").write_text("\n".join(lines) + "\n")
 
 
 def write_csv(catalog: list[dict]) -> None:
-    keys = ["id", "domain", "title", "status", "coverage", "source", "source_url", "license"]
+    keys = ["id", "domain", "title", "hosting", "coverage", "source", "source_url", "license"]
     with (ROOT / "catalog.csv").open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=keys + ["path"])
         w.writeheader()

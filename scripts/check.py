@@ -5,6 +5,7 @@ Usage:
 """
 from __future__ import annotations
 
+import hashlib
 import sys
 import urllib.request
 from pathlib import Path
@@ -30,13 +31,16 @@ def load(path: Path) -> int:
 def main(remote: bool) -> int:
     failures = 0
     for ds in yaml.safe_load((ROOT / "catalog.yaml").read_text())["datasets"]:
-        if ds["status"] != "bundled":
+        if ds["hosting"] not in ("snapshot", "derived"):
             continue
         for f in ds["files"]:
             rel = f"{ds['domain']}/{ds['id']}/{f}"
             p = ROOT / rel
             try:
                 n = load(p)
+                want = ds.get("sha256", {}).get(f)
+                if want and hashlib.sha256(p.read_bytes()).hexdigest() != want:
+                    raise ValueError("SHA-256 differs from catalog.yaml")
                 msg = f"ok    {rel}  ({n:,} rows)"
                 if remote:
                     req = urllib.request.Request(f"{RAW}/{rel}", method="HEAD")

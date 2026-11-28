@@ -1,6 +1,6 @@
 # New York Times COVID-19 cases and deaths by U.S. county (recent 30 days)
 
-Not redistributed. Download with `python scripts/fetch.py nyt-us-counties`.
+Not hosted here. Download from the original source with `python scripts/fetch.py nyt-us-counties`.
 
 | | |
 |---|---|
@@ -12,7 +12,8 @@ Not redistributed. Download with `python scripts/fetch.py nyt-us-counties`.
 
 ## Files
 
-- `us-counties-recent.csv`
+- `us-counties-recent.csv`  
+  SHA-256 `bd5ae61903103b207e12d96709970ba62ce7ce09a2a62f5a0e1ff6673b14029f`
 
 ## Load
 

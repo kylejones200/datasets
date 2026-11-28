@@ -1,6 +1,6 @@
 # International airline passengers, monthly, 1949 to 1960 (Box-Jenkins)
 
-Not redistributed. Download with `python scripts/fetch.py airline-passengers`.
+Not hosted here. Download from the original source with `python scripts/fetch.py airline-passengers`.
 
 | | |
 |---|---|
@@ -13,7 +13,8 @@ Not redistributed. Download with `python scripts/fetch.py airline-passengers`.
 
 ## Files
 
-- `airline-passengers.csv`
+- `airline-passengers.csv`  
+  SHA-256 `8cb51be753a718d9be5d76d7e238cc224792754676adc21faa59e954b0201621`
 
 ## Load
 

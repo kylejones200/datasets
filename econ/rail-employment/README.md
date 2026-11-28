@@ -1,6 +1,6 @@
 # U.S. rail transportation employment, 2x2 factorial extract
 
-Files are in this folder.
+Built from sources, so there is no upstream file to link to. A 24-row extract built for the factorial article.
 
 | | |
 |---|---|
@@ -8,11 +8,13 @@ Files are in this folder.
 | Shape | 24 rows, 6 per Season x Period cell |
 | Source | Open question. BLS Current Employment Statistics, rail transportation? |
 | License | Open question |
+| First committed | 2025-04-23 in kylejones200/time_series |
 | Refresh | Open question |
 
 ## Files
 
-- `rail_factorial_data.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/rail-employment/rail_factorial_data.csv)
+- `rail_factorial_data.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/rail-employment/rail_factorial_data.csv)  
+  SHA-256 `942f2903407df75ae3f9c62f1e0c7c5ef3d29bade2e8e2bae2d0bbf2f684f010`
 
 ## Load
 

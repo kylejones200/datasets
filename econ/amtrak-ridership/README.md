@@ -1,6 +1,6 @@
 # Amtrak annual ridership by station
 
-Files are in this folder.
+Snapshot of the version the articles used. Source not yet documented. Kept so the articles reproduce.
 
 | | |
 |---|---|
@@ -8,11 +8,13 @@ Files are in this folder.
 | Shape | 9,244 rows (State, Station, Year, Ridership) |
 | Source | Open question. Amtrak state fact sheets? |
 | License | Open question |
+| First committed | 2025-04-19 in kylejones200/time_series |
 | Refresh | Open question |
 
 ## Files
 
-- `amtrak_ridership_time_series_data.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/amtrak-ridership/amtrak_ridership_time_series_data.csv)
+- `amtrak_ridership_time_series_data.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/amtrak-ridership/amtrak_ridership_time_series_data.csv)  
+  SHA-256 `c5321401230e8fc69e955ab22c17ff97a74d17270c10122a6f23e1ad73703ea1`
 
 ## Load
 

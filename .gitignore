@@ -5,3 +5,4 @@ analytics/airline-passengers/*.csv
 finance/shel-daily-2019-2022/*.csv
 __pycache__/
 .DS_Store
+econ/fred-unrate-vintages/*.csv

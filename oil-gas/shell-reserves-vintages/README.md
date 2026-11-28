@@ -1,6 +1,6 @@
 # Shell proved reserves restatements, 2003 to 2005 (two-clock vintages)
 
-Files are in this folder.
+Built from sources, so there is no upstream file to link to. Compiled by hand from Shell filings and announcements.
 
 | | |
 |---|---|
@@ -8,11 +8,13 @@ Files are in this folder.
 | Shape | 6 rows (period, vintage_date, reserves_boe_bn, source, event) |
 | Source | Shell annual reports, Form 20-F filings and restatement announcements |
 | License | Facts compiled from public filings |
+| First committed | 2026-06-20 in kylejones200/bitemporal |
 | Refresh | Static. |
 
 ## Files
 
-- `shell_reserves_vintages.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/oil-gas/shell-reserves-vintages/shell_reserves_vintages.csv)
+- `shell_reserves_vintages.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/oil-gas/shell-reserves-vintages/shell_reserves_vintages.csv)  
+  SHA-256 `4c9eb61fcf751f3f83e15c18777c56dd5c207ac050f8f8047f8b7848aa7387cf`
 
 ## Load
 

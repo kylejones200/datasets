@@ -1,6 +1,6 @@
 # Shell plc (SHEL, formerly RDS-A) daily prices, 2019 to 2022
 
-Not redistributed. Download with `python scripts/fetch.py shel-daily-2019-2022`.
+Not hosted here. Download from the original source with `python scripts/fetch.py shel-daily-2019-2022`.
 
 | | |
 |---|---|

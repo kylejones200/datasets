@@ -1,280 +1,389 @@
-# One entry per dataset. scripts/build.py turns this into README.md, each
-# dataset's README.md, and catalog.csv. Edit here, then run: python scripts/build.py
+# One entry per dataset. scripts/build.py generates every README, catalog.csv and
+# articles.csv from this file. Edit here, then run: python scripts/build.py
 #
-# status:  bundled  = files are in this repo
-#          fetch    = scripts/fetch.py downloads from the original source (not redistributed)
-#          pending  = source known, files not added yet
-# match:   file names that identify the dataset in medium_code_audit.csv
+# hosting:  link      original source only; scripts/fetch.py downloads it, nothing copied here
+#           snapshot  copy of the exact version the articles used, because the source revises
+#                     or has no stable URL; why_hosted says which
+#           derived   a file built from sources (stacked, joined, extracted, compiled or synthetic);
+#                     no upstream file exists to link to
+#           pending   source known, not added yet
+# sha256:   checksum of the recorded version (for link datasets, recorded 2026-11-27). check.py verifies hosted files;
+#           fetch.py warns when a fresh download differs.
+# match:    file names that identify the dataset in medium_code_audit.csv
 
 datasets:
-
-  # ---------------------------------------------------------------- power
-  - id: eia-net-generation-us-monthly
-    domain: power
-    title: U.S. net generation by fuel, all sectors, monthly
-    status: bundled
-    files: [Net_generation_United_States_all_sectors_monthly.csv]
-    coverage: Jan 2001 to Aug 2025, monthly, newest first
-    shape: 296 rows; Month plus all fuels, coal, natural gas, nuclear, conventional hydro, wind, all solar (thousand MWh)
-    source: U.S. Energy Information Administration, Electricity Data Browser
-    source_url: https://www.eia.gov/electricity/data/browser/
-    license: U.S. government work, public domain
-    refresh: Re-export "Net generation, United States, all sectors, monthly" from the Electricity Data Browser.
-    load: |
-      pd.read_csv(URL, skiprows=4)  # four metadata lines precede the header
-    notes: Raw browser export. The first four lines are title, URL, export timestamp and source.
-    match: [Net_generation_United_States_all_sectors_monthly.csv]
-
-  - id: eia-generation-monthly-enriched
-    domain: power
-    title: U.S. and Texas monthly net generation with weather and holiday features
-    status: bundled
-    files:
-      - us_all_sectors_generation_monthly.csv
-      - us_all_sectors_generation_monthly_enriched.csv
-      - us_all_sectors_generation_monthly_weather_locations.csv
-      - texas_all_sectors_generation_monthly.csv
-      - texas_all_sectors_generation_monthly_enriched.csv
-      - texas_all_sectors_generation_monthly_weather_locations.csv
-    coverage: Jan 2001 to Jul 2025, monthly
-    shape: 295 rows each; enriched files add 15 weather, holiday and lag columns
-    source: EIA net generation joined to population-weighted weather at four locations per region
-    source_url: https://www.eia.gov/electricity/data/browser/
-    license: Generation series public domain (EIA). Weather source to confirm.
-    refresh: Open question. Enrichment pipeline lives in kylejones200/the-forecast-feature-trap.
-    load: |
-      pd.read_csv(URL, parse_dates=["date"])
-    match: [us_all_sectors_generation_monthly, texas_all_sectors_generation_monthly]
-
-  - id: ercot-load
-    domain: power
-    title: ERCOT system load and demand-side resource telemetry, 15-minute
-    status: bundled
-    files: [ercot_load_data.csv, ercot_dsr_load_gen.csv]
-    coverage: 2024-12-24 to 2025-01-10, roughly 15-minute SCED intervals
-    shape: ercot_load_data.csv 1,727 rows (date, values); ercot_dsr_load_gen.csv 2,112 rows (SCED Time Stamp, Repeated Hour Flag, SUM TELEM DSR LOAD, SUM TELEM DSR GEN)
-    source: ERCOT public market information reports
-    source_url: https://www.ercot.com/mp/data-products
-    license: ERCOT public data. Confirm report ID and terms.
-    refresh: Open question. Which ERCOT report produced these files?
-    load: |
-      pd.read_csv(URL, parse_dates=["date"])
-    notes: Also served at kylejones200/time_series/main/ercot_load_data.csv and data/ercot_load_data.csv for existing article links.
-    match: [ercot_load_data.csv, ercot_dsr_load_gen.csv]
-
-  - id: egrid-plants-1996-2023
-    domain: power
-    title: EPA eGRID plant-level emissions and generation, 1996 to 2023
-    status: bundled
-    files: [egrid_all_plants_1996-2023.parquet]
-    coverage: eGRID data years 1996 to 2023, annual
-    shape: 108,129 plant-years by 348 columns
-    source: U.S. EPA Emissions & Generation Resource Integrated Database (eGRID)
-    source_url: https://www.epa.gov/egrid
-    license: U.S. government work, public domain
-    refresh: Open question. Document how the annual eGRID plant sheets were stacked and harmonized.
-    load: |
-      pd.read_parquet(URL)
-    notes: Column names vary by eGRID edition and were stacked as published. Moved here from kylejones200/electric_utilities.
-    match: [egrid_all_plants_1996-2023.parquet, egrid_state_1996-2023.parquet]
-
-  - id: morocco-daily-load
-    domain: power
-    title: Morocco daily total electricity load, with weather and holiday features
-    status: bundled
-    files: [morocco_daily_total_load.csv, morocco_daily_total_load_enriched.csv]
-    coverage: 2022-09-14 to 2024-05-24, daily
-    shape: 619 rows; enriched file adds 15 weather, holiday and lag columns
-    source: Open question
-    source_url: ""
-    license: Open question
-    refresh: Open question
-    load: |
-      pd.read_csv(URL, parse_dates=["date"])
-    match: [morocco_daily_total_load]
-
-  # -------------------------------------------------------------- oil-gas
-  - id: spe9-grid
-    domain: oil-gas
-    title: SPE9 comparative solution project grid (Eclipse GRDECL)
-    status: bundled
-    files: [SPE9.GRDECL]
-    coverage: 24 x 25 x 15 corner-point grid
-    shape: Eclipse GRDECL deck
-    source: Killough, Ninth SPE Comparative Solution Project, JPT 1995; Eclipse deck copyright 2015 Statoil
-    source_url: ""
-    license: ODbL 1.0 (database), DbCL 1.0 (contents), stated in the file header
-    refresh: Static.
-    load: |
-      from pygeomodeling import load_spe9_data
-    notes: The bundled deck carries PERMX only. It has no PORO, PERMY, PERMZ or NTG keywords.
-    match: [SPE9.GRDECL]
-
-  - id: seg-2016-facies
-    domain: oil-gas
-    title: SEG 2016 machine learning contest, well logs with facies labels
-    status: fetch
-    files: [training_data.csv, validation_data_nofacies.csv, blind_stuart_crawford_core_facies.csv, facies_vectors.csv]
-    coverage: 10 wells in facies_vectors.csv, including the Recruit F9 pseudo-well
-    shape: training_data.csv 3,232 labeled rows; facies_vectors.csv 4,149 rows
-    source: SEG Geophysical Tutorial ML contest, October 2016 (Brendon Hall)
-    source_url: https://github.com/seg/2016-ml-contest
-    license: Not openly licensed. The contest repo asks users to treat the data as proprietary, for contest use only. Not redistributed here.
-    refresh: python scripts/fetch.py seg-2016-facies
-    load: |
-      pd.read_csv("oil-gas/seg-2016-facies/training_data.csv")
-    match: [training_data.csv, validation_nofacies.csv, blind_stuart_crawford_core_facies.csv, facies_labels.csv]
-
-  - id: shell-reserves-vintages
-    domain: oil-gas
-    title: Shell proved reserves restatements, 2003 to 2005 (two-clock vintages)
-    status: bundled
-    files: [shell_reserves_vintages.csv]
-    coverage: YE2002 and YE2003 reserves, as reported from 2003-06-30 to 2005-02-04
-    shape: 6 rows (period, vintage_date, reserves_boe_bn, source, event)
-    source: Shell annual reports, Form 20-F filings and restatement announcements
-    source_url: ""
-    license: Facts compiled from public filings
-    refresh: Static.
-    load: |
-      pd.read_csv(URL, parse_dates=["period", "vintage_date"])
-    match: [shell_reserves_vintages.csv]
-
-  - id: nd-production
-    domain: oil-gas
-    title: North Dakota monthly well production (NDIC)
-    status: pending
-    files: []
-    coverage: ""
-    shape: ""
-    source: North Dakota Industrial Commission, Department of Mineral Resources
-    source_url: https://www.dmr.nd.gov/oilgas/
-    license: Public records
-    refresh: Blocked in this environment until dmr.nd.gov is allowed.
-    load: ""
-    match: [north_dakota_production.csv, merged_mpr_data.csv, merged_mpr_data_pdf.csv, north_dakota_wells.csv, Bakken.csv]
-
-  # ----------------------------------------------------------------- econ
-  - id: fred-unrate-vintages
-    domain: econ
-    title: U.S. unemployment rate (UNRATE) real-time vintages
-    status: bundled
-    files: [unrate_vintages.csv, unrate_bitemporal_scd2.csv, _raw_vintage_2018.csv, _raw_vintage_2020.csv, _raw_vintage_2025.csv]
-    coverage: Observations 1948-01 to 2025-06; three captured vintages plus ALFRED anchor points
-    shape: unrate_vintages.csv 2,641 rows (period, vintage_date, unrate, source); SCD2 table 956 rows
-    source: BLS Current Population Survey via FRED/ALFRED (St. Louis Fed); vintages captured from public mirrors
-    source_url: https://alfred.stlouisfed.org/series?seid=UNRATE
-    license: BLS data public domain; FRED terms apply to FRED-hosted copies
-    refresh: In kylejones200/bitemporal, run `bitemporal fetch --alfred` with FRED_API_KEY set.
-    load: |
-      pd.read_csv(URL, parse_dates=["period", "vintage_date"])
-    match: [unrate_vintages.csv, fredgraph.csv]
-
-  - id: amtrak-ridership
-    domain: econ
-    title: Amtrak annual ridership by station
-    status: bundled
-    files: [amtrak_ridership_time_series_data.csv]
-    coverage: 2005 to 2022, annual
-    shape: 9,244 rows (State, Station, Year, Ridership)
-    source: Open question. Amtrak state fact sheets?
-    source_url: ""
-    license: Open question
-    refresh: Open question
-    load: |
-      pd.read_csv(URL)
-    notes: Also served at kylejones200/time_series/main/data/amtrak_ridership_time_series_data.csv for existing article links.
-    match: [amtrak_ridership_time_series_data.csv, amtrak_dtw_matrix.csv, Amtrak_Ridership_Time_Series.csv]
-
-  - id: rail-employment
-    domain: econ
-    title: U.S. rail transportation employment, 2x2 factorial extract
-    status: bundled
-    files: [rail_factorial_data.csv]
-    coverage: Selected winter and summer months, 2007 to 2021
-    shape: 24 rows, 6 per Season x Period cell
-    source: Open question. BLS Current Employment Statistics, rail transportation?
-    source_url: ""
-    license: Open question
-    refresh: Open question
-    load: |
-      pd.read_csv(URL, index_col=0, parse_dates=["Date"])
-    match: [rail_factorial_data.csv]
-
-  - id: uk-vital-statistics
-    domain: econ
-    title: England and Wales quarterly births, marriages and deaths, 1837 to 1983
-    status: bundled
-    files: [uk_vital_statistics_cleaned.csv, uk_marriage_unique.xlsx]
-    coverage: 1837 Q3 to 1983 Q4, quarterly
-    shape: 586 rows (Date or Year/Quarter, Births, Marriages, Deaths)
-    source: Open question. ONS historical vital statistics?
-    source_url: ""
-    license: Open question
-    refresh: Static.
-    load: |
-      pd.read_csv(URL, parse_dates=["Date"])
-    match: [Uk vital statistics data cleaned_data.csv, Uk marriage data-unique.xlsx, 20cleaned_data.csv, 20data-unique.xlsx]
-
-  # ------------------------------------------------------------ analytics
-  - id: nyt-us-counties
-    domain: analytics
-    title: New York Times COVID-19 cases and deaths by U.S. county (recent 30 days)
-    status: fetch
-    files: [us-counties-recent.csv]
-    coverage: Final 30-day window of the archived NYT series
-    shape: ""
-    source: The New York Times, covid-19-data (archived)
-    source_url: https://github.com/nytimes/covid-19-data
-    license: NYT license, non-commercial use with credit to The New York Times. Not redistributed here.
-    refresh: python scripts/fetch.py nyt-us-counties
-    load: |
-      pd.read_csv("https://raw.githubusercontent.com/nytimes/covid-19-data/master/us-counties-recent.csv")
-    match: [us-counties-recent.csv, us-counties-recentData.csv]
-
-  - id: airline-passengers
-    domain: analytics
-    title: International airline passengers, monthly, 1949 to 1960 (Box-Jenkins)
-    status: fetch
-    files: [airline-passengers.csv]
-    coverage: 1949-01 to 1960-12, monthly
-    shape: 144 rows
-    source: Box and Jenkins, Time Series Analysis (1976), via Jason Brownlee's mirror
-    source_url: https://github.com/jbrownlee/Datasets
-    license: Classic published dataset
-    refresh: python scripts/fetch.py airline-passengers
-    load: |
-      pd.read_csv("https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv")
-    match: [airline-passengers.csv]
-
-  # -------------------------------------------------------------- finance
-  - id: shel-daily-2019-2022
-    domain: finance
-    title: Shell plc (SHEL, formerly RDS-A) daily prices, 2019 to 2022
-    status: fetch
-    files: [shel_2019_2022.csv]
-    coverage: 2019-01-02 to 2022-01-31, trading days
-    shape: 777 rows
-    source: Yahoo Finance via yfinance
-    source_url: https://finance.yahoo.com/quote/SHEL/history
-    license: Yahoo Finance terms restrict redistribution. Not redistributed here.
-    refresh: python scripts/fetch.py shel-daily-2019-2022
-    load: |
-      pd.read_csv("finance/shel-daily-2019-2022/shel_2019_2022.csv", parse_dates=["Date"])
-    match: [shel_2019_2022.csv, RDS-A.csv]
-
-  # ------------------------------------------------------------ synthetic
-  - id: stress-polygons-well-logs
-    domain: synthetic
-    title: Synthetic Bakken-style density log for the mud-window tutorial
-    status: bundled
-    files: [well_logs.csv]
-    coverage: 2,600 to 3,350 m at 0.5 m
-    shape: 1,501 rows (DEPTH m, RHOB g/cc, GR API, NPHI fraction, WELL)
-    source: Synthetic. Built to match the article's depth range and density story, not taken from NDIC.
-    source_url: https://github.com/kylejones200/using-stress-polygons-explain-your-mud-window
-    license: MIT
-    refresh: Static.
-    load: |
-      pd.read_csv(URL)
-    match: [stability_results.csv, well_logs.csv]
+- id: eia-net-generation-us-monthly
+  domain: power
+  title: U.S. net generation by fuel, all sectors, monthly
+  hosting: snapshot
+  why_hosted: EIA revises recent months and the Electricity Data Browser has no stable file URL. The article numbers
+    depend on this export.
+  first_committed: 2025-11-08 in kylejones200/time_series (export covers through Aug 2025)
+  files:
+  - Net_generation_United_States_all_sectors_monthly.csv
+  sha256:
+    Net_generation_United_States_all_sectors_monthly.csv: f0feeaa5fe103c0587734453225b3ff98a9eebe1617abecc8194f3e1d6e047ef
+  coverage: Jan 2001 to Aug 2025, monthly, newest first
+  shape: 296 rows; Month plus all fuels, coal, natural gas, nuclear, conventional hydro, wind, all solar (thousand
+    MWh)
+  source: U.S. Energy Information Administration, Electricity Data Browser
+  source_url: https://www.eia.gov/electricity/data/browser/
+  license: U.S. government work, public domain
+  refresh: Re-export "Net generation, United States, all sectors, monthly" from the Electricity Data Browser.
+  load: |
+    pd.read_csv(URL, skiprows=4)  # four metadata lines precede the header
+  notes: Raw browser export. The first four lines are title, URL, export timestamp and source.
+  match:
+  - Net_generation_United_States_all_sectors_monthly.csv
+- id: eia-generation-monthly-enriched
+  domain: power
+  title: U.S. and Texas monthly net generation with weather and holiday features
+  hosting: derived
+  why_hosted: Joins EIA generation to weather and holiday features. No upstream file exists.
+  first_committed: 2026-08-01 in kylejones200/time_series
+  files:
+  - us_all_sectors_generation_monthly.csv
+  - us_all_sectors_generation_monthly_enriched.csv
+  - us_all_sectors_generation_monthly_weather_locations.csv
+  - texas_all_sectors_generation_monthly.csv
+  - texas_all_sectors_generation_monthly_enriched.csv
+  - texas_all_sectors_generation_monthly_weather_locations.csv
+  sha256:
+    us_all_sectors_generation_monthly.csv: 79929853be9b426c3d0d6b14f0c06ff5ddeb57b2792115982404acc7e669cec2
+    us_all_sectors_generation_monthly_enriched.csv: 924769cd773a065f3ccb3141f499f84b92647971a736131104baf80cdd7b38e8
+    us_all_sectors_generation_monthly_weather_locations.csv: d4c4c74d56a5f0c1053de0806ed1a29cdc41b1ee072f182105f397b14a2f7a5d
+    texas_all_sectors_generation_monthly.csv: 5c1397e0f83e681dcfaf1a410e4cb8f50cff4c64f522fc5ccbe8da20faae5dba
+    texas_all_sectors_generation_monthly_enriched.csv: 0a24bd84a87b6b30e9f03c84331f71b14c10561d1ee93664543609df26eefb11
+    texas_all_sectors_generation_monthly_weather_locations.csv: 8a43d7fadf2e458d0bfeb53a52659dd97a1093253fa86f8e20630ca07fc8e993
+  coverage: Jan 2001 to Jul 2025, monthly
+  shape: 295 rows each; enriched files add 15 weather, holiday and lag columns
+  source: EIA net generation joined to population-weighted weather at four locations per region
+  source_url: https://www.eia.gov/electricity/data/browser/
+  license: Generation series public domain (EIA). Weather source to confirm.
+  refresh: Open question. Enrichment pipeline lives in kylejones200/the-forecast-feature-trap.
+  load: |
+    pd.read_csv(URL, parse_dates=["date"])
+  match:
+  - us_all_sectors_generation_monthly
+  - texas_all_sectors_generation_monthly
+- id: ercot-load
+  domain: power
+  title: ERCOT system load and demand-side resource telemetry, 15-minute
+  hosting: snapshot
+  why_hosted: ERCOT serves many reports only for a rolling window, so this interval may no longer be downloadable.
+  first_committed: 2025-01-17 in kylejones200/time_series
+  files:
+  - ercot_load_data.csv
+  - ercot_dsr_load_gen.csv
+  sha256:
+    ercot_load_data.csv: b3791e2dc373bce8123c62d804a2b0608e347044fa40710ab8387da3d71dfd2e
+    ercot_dsr_load_gen.csv: 56875ebb802678615fdfdee19e7e56da76d1dcbace1dab30b55c5e971e9e3cfc
+  coverage: 2024-12-24 to 2025-01-10, roughly 15-minute SCED intervals
+  shape: ercot_load_data.csv 1,727 rows (date, values); ercot_dsr_load_gen.csv 2,112 rows (SCED Time Stamp, Repeated
+    Hour Flag, SUM TELEM DSR LOAD, SUM TELEM DSR GEN)
+  source: ERCOT public market information reports
+  source_url: https://www.ercot.com/mp/data-products
+  license: ERCOT public data. Confirm report ID and terms.
+  refresh: Open question. Which ERCOT report produced these files?
+  load: |
+    pd.read_csv(URL, parse_dates=["date"])
+  notes: Also served at kylejones200/time_series/main/ercot_load_data.csv and data/ercot_load_data.csv for existing
+    article links.
+  match:
+  - ercot_load_data.csv
+  - ercot_dsr_load_gen.csv
+- id: egrid-plants-1996-2023
+  domain: power
+  title: EPA eGRID plant-level emissions and generation, 1996 to 2023
+  hosting: derived
+  why_hosted: Stacks 28 annual eGRID editions into one table. EPA publishes each edition separately.
+  first_committed: 2025-10-06 in kylejones200/electric_utilities
+  files:
+  - egrid_all_plants_1996-2023.parquet
+  sha256:
+    egrid_all_plants_1996-2023.parquet: c80044c3a0beb517c627088217a83767efe06acb5e7253abaf33ba4939a249df
+  coverage: eGRID data years 1996 to 2023, annual
+  shape: 108,129 plant-years by 348 columns
+  source: U.S. EPA Emissions & Generation Resource Integrated Database (eGRID)
+  source_url: https://www.epa.gov/egrid
+  license: U.S. government work, public domain
+  refresh: Open question. Document how the annual eGRID plant sheets were stacked and harmonized.
+  load: |
+    pd.read_parquet(URL)
+  notes: Column names vary by eGRID edition and were stacked as published. Moved here from kylejones200/electric_utilities.
+  match:
+  - egrid_all_plants_1996-2023.parquet
+  - egrid_state_1996-2023.parquet
+- id: morocco-daily-load
+  domain: power
+  title: Morocco daily total electricity load, with weather and holiday features
+  hosting: snapshot
+  why_hosted: Source not yet documented. Kept so the article reproduces.
+  first_committed: 2026-11-27 in kylejones200/the-forecast-feature-trap
+  files:
+  - morocco_daily_total_load.csv
+  - morocco_daily_total_load_enriched.csv
+  sha256:
+    morocco_daily_total_load.csv: f6bb2f47dad8aea892c64f5a5d3d6c651203973f452e4ed3635a8f26b8153a67
+    morocco_daily_total_load_enriched.csv: 02a826dcb62bb5f5882700abbf90c13a97fb5e3f712be67189c7ac3d8ff80571
+  coverage: 2022-09-14 to 2024-05-24, daily
+  shape: 619 rows; enriched file adds 15 weather, holiday and lag columns
+  source: Open question
+  source_url: ''
+  license: Open question
+  refresh: Open question
+  load: |
+    pd.read_csv(URL, parse_dates=["date"])
+  match:
+  - morocco_daily_total_load
+- id: spe9-grid
+  domain: oil-gas
+  title: SPE9 comparative solution project grid (Eclipse GRDECL)
+  hosting: derived
+  why_hosted: Adds a PERMX keyword and whitespace changes to the OPM deck; OPM's SPE9.GRDECL has no PERMX.
+  first_committed: 2025-07-29 in kylejones200/pygeomodeling
+  files:
+  - SPE9.GRDECL
+  sha256:
+    SPE9.GRDECL: 64653461301b1c626df307a75c7c4b4de4572872455659acbb94eb00b13845e0
+  coverage: 24 x 25 x 15 corner-point grid
+  shape: Eclipse GRDECL deck
+  source: Killough, Ninth SPE Comparative Solution Project, JPT 1995; Eclipse deck copyright 2015 Statoil, published
+    by Open Porous Media
+  source_url: https://github.com/OPM/opm-data/tree/master/spe9
+  license: ODbL 1.0 (database), DbCL 1.0 (contents), stated in the file header
+  refresh: Static.
+  load: |
+    from pygeomodeling import load_spe9_data
+  notes: 'Differs from OPM''s SPE9.GRDECL: this copy adds PERMX. It has no PORO, PERMY, PERMZ or NTG keywords.'
+  match:
+  - SPE9.GRDECL
+- id: seg-2016-facies
+  domain: oil-gas
+  title: SEG 2016 machine learning contest, well logs with facies labels
+  hosting: link
+  files:
+  - training_data.csv
+  - validation_data_nofacies.csv
+  - blind_stuart_crawford_core_facies.csv
+  - facies_vectors.csv
+  sha256:
+    training_data.csv: 8a74b444a165ce2ff97b11b5cf3c8b3fb796078d79f27b18b279d4e6b653be83
+    validation_data_nofacies.csv: c03ad96bfa3c8b23ffff261ed8affa73b14cb5513e938d1f1168c30a983f5360
+    blind_stuart_crawford_core_facies.csv: 025e228cd4b5aee50225ec91822929924acebbaf2d9e18fff202bf4c5f64e1fe
+    facies_vectors.csv: 83fd9d15bbab3aed0c1dca20e7c7d2befedd110b04ee21f8c790ac03d70aa70b
+  coverage: 10 wells in facies_vectors.csv, including the Recruit F9 pseudo-well
+  shape: training_data.csv 3,232 labeled rows; facies_vectors.csv 4,149 rows
+  source: SEG Geophysical Tutorial ML contest, October 2016 (Brendon Hall)
+  source_url: https://github.com/seg/2016-ml-contest
+  license: Not openly licensed. The contest repo asks users to treat the data as proprietary, for contest use only.
+    Not redistributed here.
+  refresh: python scripts/fetch.py seg-2016-facies
+  load: |
+    pd.read_csv("oil-gas/seg-2016-facies/training_data.csv")
+  match:
+  - training_data.csv
+  - validation_nofacies.csv
+  - blind_stuart_crawford_core_facies.csv
+  - facies_labels.csv
+- id: shell-reserves-vintages
+  domain: oil-gas
+  title: Shell proved reserves restatements, 2003 to 2005 (two-clock vintages)
+  hosting: derived
+  why_hosted: Compiled by hand from Shell filings and announcements.
+  first_committed: 2026-06-20 in kylejones200/bitemporal
+  files:
+  - shell_reserves_vintages.csv
+  sha256:
+    shell_reserves_vintages.csv: 4c9eb61fcf751f3f83e15c18777c56dd5c207ac050f8f8047f8b7848aa7387cf
+  coverage: YE2002 and YE2003 reserves, as reported from 2003-06-30 to 2005-02-04
+  shape: 6 rows (period, vintage_date, reserves_boe_bn, source, event)
+  source: Shell annual reports, Form 20-F filings and restatement announcements
+  source_url: ''
+  license: Facts compiled from public filings
+  refresh: Static.
+  load: |
+    pd.read_csv(URL, parse_dates=["period", "vintage_date"])
+  match:
+  - shell_reserves_vintages.csv
+- id: nd-production
+  domain: oil-gas
+  title: North Dakota monthly well production (NDIC)
+  hosting: pending
+  files: []
+  coverage: ''
+  shape: ''
+  source: North Dakota Industrial Commission, Department of Mineral Resources
+  source_url: https://www.dmr.nd.gov/oilgas/
+  license: Public records
+  refresh: Blocked in this environment until dmr.nd.gov is allowed.
+  load: ''
+  match:
+  - north_dakota_production.csv
+  - merged_mpr_data.csv
+  - merged_mpr_data_pdf.csv
+  - north_dakota_wells.csv
+  - Bakken.csv
+- id: fred-unrate-vintages
+  domain: econ
+  title: U.S. unemployment rate (UNRATE) real-time vintages
+  hosting: link
+  files:
+  - unrate_alfred.csv
+  coverage: Every UNRATE vintage in ALFRED, observations from 1948-01
+  shape: 'One row per (period, vintage_date) revision: period, vintage_date, unrate'
+  source: BLS Current Population Survey via FRED/ALFRED (St. Louis Fed); vintages captured from public mirrors
+  source_url: https://alfred.stlouisfed.org/series?seid=UNRATE
+  license: BLS data public domain; FRED terms apply to FRED-hosted copies
+  refresh: FRED_API_KEY=... python scripts/fetch.py fred-unrate-vintages
+  load: |
+    pd.read_csv("econ/fred-unrate-vintages/unrate_alfred.csv", parse_dates=["period", "vintage_date"])
+  notes: The bitemporal articles use a smaller hand-captured panel kept in kylejones200/bitemporal/data. ALFRED
+    reproduces and extends it.
+  match:
+  - unrate_vintages.csv
+  - fredgraph.csv
+- id: amtrak-ridership
+  domain: econ
+  title: Amtrak annual ridership by station
+  hosting: snapshot
+  why_hosted: Source not yet documented. Kept so the articles reproduce.
+  first_committed: 2025-04-19 in kylejones200/time_series
+  files:
+  - amtrak_ridership_time_series_data.csv
+  sha256:
+    amtrak_ridership_time_series_data.csv: c5321401230e8fc69e955ab22c17ff97a74d17270c10122a6f23e1ad73703ea1
+  coverage: 2005 to 2022, annual
+  shape: 9,244 rows (State, Station, Year, Ridership)
+  source: Open question. Amtrak state fact sheets?
+  source_url: ''
+  license: Open question
+  refresh: Open question
+  load: |
+    pd.read_csv(URL)
+  notes: Also served at kylejones200/time_series/main/data/amtrak_ridership_time_series_data.csv for existing article
+    links.
+  match:
+  - amtrak_ridership_time_series_data.csv
+  - amtrak_dtw_matrix.csv
+  - Amtrak_Ridership_Time_Series.csv
+- id: rail-employment
+  domain: econ
+  title: U.S. rail transportation employment, 2x2 factorial extract
+  hosting: derived
+  why_hosted: A 24-row extract built for the factorial article.
+  first_committed: 2025-04-23 in kylejones200/time_series
+  files:
+  - rail_factorial_data.csv
+  sha256:
+    rail_factorial_data.csv: 942f2903407df75ae3f9c62f1e0c7c5ef3d29bade2e8e2bae2d0bbf2f684f010
+  coverage: Selected winter and summer months, 2007 to 2021
+  shape: 24 rows, 6 per Season x Period cell
+  source: Open question. BLS Current Employment Statistics, rail transportation?
+  source_url: ''
+  license: Open question
+  refresh: Open question
+  load: |
+    pd.read_csv(URL, index_col=0, parse_dates=["Date"])
+  match:
+  - rail_factorial_data.csv
+- id: uk-vital-statistics
+  domain: econ
+  title: England and Wales quarterly births, marriages and deaths, 1837 to 1983
+  hosting: snapshot
+  why_hosted: Source not yet documented. Kept so the articles reproduce.
+  first_committed: 2025-04-28 in kylejones200/time_series
+  files:
+  - uk_vital_statistics_cleaned.csv
+  - uk_marriage_unique.xlsx
+  sha256:
+    uk_vital_statistics_cleaned.csv: 5f3a28e48647361c75269498653c04fe9c4683b054a63e113c1089f603e00c3d
+    uk_marriage_unique.xlsx: a217ff6624c545da18da22e302a744f36499e2aaea3272aa6876993b9655ef7c
+  coverage: 1837 Q3 to 1983 Q4, quarterly
+  shape: 586 rows (Date or Year/Quarter, Births, Marriages, Deaths)
+  source: Open question. ONS historical vital statistics?
+  source_url: ''
+  license: Open question
+  refresh: Static.
+  load: |
+    pd.read_csv(URL, parse_dates=["Date"])
+  match:
+  - Uk vital statistics data cleaned_data.csv
+  - Uk marriage data-unique.xlsx
+  - 20cleaned_data.csv
+  - 20data-unique.xlsx
+- id: nyt-us-counties
+  domain: analytics
+  title: New York Times COVID-19 cases and deaths by U.S. county (recent 30 days)
+  hosting: link
+  files:
+  - us-counties-recent.csv
+  sha256:
+    us-counties-recent.csv: bd5ae61903103b207e12d96709970ba62ce7ce09a2a62f5a0e1ff6673b14029f
+  coverage: Final 30-day window of the archived NYT series
+  shape: ''
+  source: The New York Times, covid-19-data (archived)
+  source_url: https://github.com/nytimes/covid-19-data
+  license: NYT license, non-commercial use with credit to The New York Times. Not redistributed here.
+  refresh: python scripts/fetch.py nyt-us-counties
+  load: |
+    pd.read_csv("https://raw.githubusercontent.com/nytimes/covid-19-data/master/us-counties-recent.csv")
+  match:
+  - us-counties-recent.csv
+  - us-counties-recentData.csv
+- id: airline-passengers
+  domain: analytics
+  title: International airline passengers, monthly, 1949 to 1960 (Box-Jenkins)
+  hosting: link
+  files:
+  - airline-passengers.csv
+  sha256:
+    airline-passengers.csv: 8cb51be753a718d9be5d76d7e238cc224792754676adc21faa59e954b0201621
+  coverage: 1949-01 to 1960-12, monthly
+  shape: 144 rows
+  source: Box and Jenkins, Time Series Analysis (1976), via Jason Brownlee's mirror
+  source_url: https://github.com/jbrownlee/Datasets
+  license: Classic published dataset
+  refresh: python scripts/fetch.py airline-passengers
+  load: |
+    pd.read_csv("https://raw.githubusercontent.com/jbrownlee/Datasets/master/airline-passengers.csv")
+  match:
+  - airline-passengers.csv
+- id: shel-daily-2019-2022
+  domain: finance
+  title: Shell plc (SHEL, formerly RDS-A) daily prices, 2019 to 2022
+  hosting: link
+  files:
+  - shel_2019_2022.csv
+  coverage: 2019-01-02 to 2022-01-31, trading days
+  shape: 777 rows
+  source: Yahoo Finance via yfinance
+  source_url: https://finance.yahoo.com/quote/SHEL/history
+  license: Yahoo Finance terms restrict redistribution. Not redistributed here.
+  refresh: python scripts/fetch.py shel-daily-2019-2022
+  load: |
+    pd.read_csv("finance/shel-daily-2019-2022/shel_2019_2022.csv", parse_dates=["Date"])
+  match:
+  - shel_2019_2022.csv
+  - RDS-A.csv
+- id: stress-polygons-well-logs
+  domain: synthetic
+  title: Synthetic Bakken-style density log for the mud-window tutorial
+  hosting: derived
+  why_hosted: Synthetic. No upstream source exists.
+  first_committed: 2026-11-27 in kylejones200/using-stress-polygons-explain-your-mud-window
+  files:
+  - well_logs.csv
+  sha256:
+    well_logs.csv: f0a1ef76e6eb463812cfadf7b6dff09f6798f19d53f115c296f3c2f97c32e4c3
+  coverage: 2,600 to 3,350 m at 0.5 m
+  shape: 1,501 rows (DEPTH m, RHOB g/cc, GR API, NPHI fraction, WELL)
+  source: Synthetic. Built to match the article's depth range and density story, not taken from NDIC.
+  source_url: https://github.com/kylejones200/using-stress-polygons-explain-your-mud-window
+  license: MIT
+  refresh: Static.
+  load: |
+    pd.read_csv(URL)
+  match:
+  - stability_results.csv
+  - well_logs.csv

@@ -1,30 +1,30 @@
 # U.S. unemployment rate (UNRATE) real-time vintages
 
-Files are in this folder.
+Not hosted here. Download from the original source with `python scripts/fetch.py fred-unrate-vintages`.
 
 | | |
 |---|---|
-| Coverage | Observations 1948-01 to 2025-06; three captured vintages plus ALFRED anchor points |
-| Shape | unrate_vintages.csv 2,641 rows (period, vintage_date, unrate, source); SCD2 table 956 rows |
+| Coverage | Every UNRATE vintage in ALFRED, observations from 1948-01 |
+| Shape | One row per (period, vintage_date) revision: period, vintage_date, unrate |
 | Source | BLS Current Population Survey via FRED/ALFRED (St. Louis Fed); vintages captured from public mirrors |
 | Source URL | https://alfred.stlouisfed.org/series?seid=UNRATE |
 | License | BLS data public domain; FRED terms apply to FRED-hosted copies |
-| Refresh | In kylejones200/bitemporal, run `bitemporal fetch --alfred` with FRED_API_KEY set. |
+| Refresh | FRED_API_KEY=... python scripts/fetch.py fred-unrate-vintages |
 
 ## Files
 
-- `unrate_vintages.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/fred-unrate-vintages/unrate_vintages.csv)
-- `unrate_bitemporal_scd2.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/fred-unrate-vintages/unrate_bitemporal_scd2.csv)
-- `_raw_vintage_2018.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/fred-unrate-vintages/_raw_vintage_2018.csv)
-- `_raw_vintage_2020.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/fred-unrate-vintages/_raw_vintage_2020.csv)
-- `_raw_vintage_2025.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/fred-unrate-vintages/_raw_vintage_2025.csv)
+- `unrate_alfred.csv`
 
 ## Load
 
 ```python
 import pandas as pd
-pd.read_csv("https://raw.githubusercontent.com/kylejones200/datasets/main/econ/fred-unrate-vintages/unrate_vintages.csv", parse_dates=["period", "vintage_date"])
+pd.read_csv("econ/fred-unrate-vintages/unrate_alfred.csv", parse_dates=["period", "vintage_date"])
 ```
+
+## Notes
+
+The bitemporal articles use a smaller hand-captured panel kept in kylejones200/bitemporal/data. ALFRED reproduces and extends it.
 
 ## Used by
 

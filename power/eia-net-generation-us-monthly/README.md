@@ -1,6 +1,6 @@
 # U.S. net generation by fuel, all sectors, monthly
 
-Files are in this folder.
+Snapshot of the version the articles used. EIA revises recent months and the Electricity Data Browser has no stable file URL. The article numbers depend on this export.
 
 | | |
 |---|---|
@@ -9,11 +9,13 @@ Files are in this folder.
 | Source | U.S. Energy Information Administration, Electricity Data Browser |
 | Source URL | https://www.eia.gov/electricity/data/browser/ |
 | License | U.S. government work, public domain |
+| First committed | 2025-11-08 in kylejones200/time_series (export covers through Aug 2025) |
 | Refresh | Re-export "Net generation, United States, all sectors, monthly" from the Electricity Data Browser. |
 
 ## Files
 
-- `Net_generation_United_States_all_sectors_monthly.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/power/eia-net-generation-us-monthly/Net_generation_United_States_all_sectors_monthly.csv)
+- `Net_generation_United_States_all_sectors_monthly.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/power/eia-net-generation-us-monthly/Net_generation_United_States_all_sectors_monthly.csv)  
+  SHA-256 `f0feeaa5fe103c0587734453225b3ff98a9eebe1617abecc8194f3e1d6e047ef`
 
 ## Load
 

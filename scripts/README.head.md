@@ -9,8 +9,8 @@ BASE = "https://raw.githubusercontent.com/kylejones200/datasets/main"
 egrid = pd.read_parquet(f"{BASE}/power/egrid-plants-1996-2023/egrid_all_plants_1996-2023.parquet")
 ```
 
-**Bundled** datasets are committed here. **Fetch** datasets are not redistributed because their licenses do not allow it; run `python scripts/fetch.py <id>` to download them from the original source. **Pending** datasets have a known source and are not added yet.
+**Link** datasets live only at their original source; `python scripts/fetch.py <id>` downloads them and warns if the download no longer matches the recorded version. **Snapshot** datasets are copies of the exact version an article used, kept because the source revises its data or has no stable URL. **Derived** datasets were built from sources (stacked, joined, extracted, compiled or synthetic), so there is nothing upstream to link to. **Pending** datasets have a known source and are not added yet. Every hosted file carries a SHA-256 in `catalog.yaml`.
 
 Code in this repo is MIT licensed. Each dataset keeps its own license, listed in its folder.
 
-To add or change a dataset, edit `catalog.yaml` and run `python scripts/build.py`. `python scripts/check.py` confirms that every bundled file exists, that every file loads, and that the raw URLs resolve.
+To add or change a dataset, edit `catalog.yaml` and run `python scripts/build.py`. `python scripts/check.py` confirms that every hosted file loads and matches its checksum; add `--remote` to test the raw URLs.

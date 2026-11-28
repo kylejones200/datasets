@@ -1,6 +1,6 @@
 # England and Wales quarterly births, marriages and deaths, 1837 to 1983
 
-Files are in this folder.
+Snapshot of the version the articles used. Source not yet documented. Kept so the articles reproduce.
 
 | | |
 |---|---|
@@ -8,12 +8,15 @@ Files are in this folder.
 | Shape | 586 rows (Date or Year/Quarter, Births, Marriages, Deaths) |
 | Source | Open question. ONS historical vital statistics? |
 | License | Open question |
+| First committed | 2025-04-28 in kylejones200/time_series |
 | Refresh | Static. |
 
 ## Files
 
-- `uk_vital_statistics_cleaned.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/uk-vital-statistics/uk_vital_statistics_cleaned.csv)
-- `uk_marriage_unique.xlsx` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/uk-vital-statistics/uk_marriage_unique.xlsx)
+- `uk_vital_statistics_cleaned.csv` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/uk-vital-statistics/uk_vital_statistics_cleaned.csv)  
+  SHA-256 `5f3a28e48647361c75269498653c04fe9c4683b054a63e113c1089f603e00c3d`
+- `uk_marriage_unique.xlsx` (https://raw.githubusercontent.com/kylejones200/datasets/main/econ/uk-vital-statistics/uk_marriage_unique.xlsx)  
+  SHA-256 `a217ff6624c545da18da22e302a744f36499e2aaea3272aa6876993b9655ef7c`
 
 ## Load
 
