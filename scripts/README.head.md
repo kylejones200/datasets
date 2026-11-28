@@ -9,6 +9,8 @@ BASE = "https://raw.githubusercontent.com/kylejones200/datasets/main"
 egrid = pd.read_parquet(f"{BASE}/power/egrid-plants-1996-2023/egrid_all_plants_1996-2023.parquet")
 ```
 
+[Run the Dickey–Fuller example](examples/eia-adf/) with a fixed EIA snapshot and a numerical check.
+
 **Link** datasets live only at their original source; `python scripts/fetch.py <id>` downloads them and warns if the download no longer matches the recorded version. **Snapshot** datasets are copies of the exact version an article used, kept because the source revises its data or has no stable URL. **Derived** datasets were built from sources (stacked, joined, extracted, compiled or synthetic), so there is nothing upstream to link to. **Pending** datasets have a known source and are not added yet. Every hosted file carries a SHA-256 in `catalog.yaml`.
 
 Code in this repo is MIT licensed. Each dataset keeps its own license, listed in its folder.
