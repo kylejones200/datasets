@@ -209,15 +209,29 @@ datasets:
 - id: nd-production
   domain: oil-gas
   title: North Dakota monthly well production (NDIC)
-  hosting: pending
-  files: []
-  coverage: ''
-  shape: ''
-  source: North Dakota Industrial Commission, Department of Mineral Resources
-  source_url: https://www.dmr.nd.gov/oilgas/
-  license: Public records
-  refresh: Blocked in this environment until dmr.nd.gov is allowed.
-  load: ''
+  hosting: link
+  files:
+  - merged_mpr_data.csv
+  - north_dakota_wells.csv
+  coverage: May 2015 to Sep 2026, monthly, every reporting well (Excel releases); Jan 2003 to Apr 2015 published as
+    PDF only
+  shape: merged_mpr_data.csv 2,546,052 well-months by 21 columns (ReportDate, API_WELLNO, FileNo, Company, WellName,
+    Quarter, Section, Township, Range, County, FieldName, Pool, Oil, Wtr, Days, Runs, Gas, GasSold, Flared, Lat,
+    Long); north_dakota_wells.csv 24,517 wells
+  source: North Dakota Industrial Commission, Department of Mineral Resources, Oil and Gas Division, Monthly
+    Production Reports
+  source_url: https://www.dmr.nd.gov/oilgas/mprindex.asp
+  license: Public records of the State of North Dakota
+  refresh: python scripts/fetch.py nd-production (ND_START=YYYY-MM and ND_END=YYYY-MM limit the months)
+  load: |
+    pd.read_csv("oil-gas/nd-production/merged_mpr_data.csv", dtype={"API_WELLNO": str}, parse_dates=["ReportDate"])
+  notes: NDIC publishes one file per month at https://www.dmr.nd.gov/oilgas/mpr/YYYY_MM.xlsx (sheet Oil). fetch.py
+    caches those files in mpr/, stacks them as published into merged_mpr_data.csv, and writes one row per well
+    (latest operator, name, field, pool and location, plus first and last report month) to north_dakota_wells.csv.
+    mpr_sha256.csv records the SHA-256 of every monthly file as downloaded on 2026-11-27; fetch.py warns when a
+    month no longer matches. Open until the article code is read. Which months did each article use? How was
+    merged_mpr_data_pdf.csv parsed from the pre-2015 PDF reports? How were north_dakota_production.csv and Bakken.csv
+    cut from the monthly reports?
   match:
   - north_dakota_production.csv
   - merged_mpr_data.csv

@@ -35,12 +35,68 @@ def _verify(dest: Path) -> None:
           "   WARNING: differs from the recorded version (the source has changed)")
 
 
-def _get(url: str, dest: Path) -> None:
+def _get(url: str, dest: Path, quiet: bool = False) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=120) as r:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (kylejones200/datasets fetch.py)"})
+    with urllib.request.urlopen(req, timeout=120) as r:
         dest.write_bytes(r.read())
-    print(f"{dest.relative_to(ROOT)}  {dest.stat().st_size:,} bytes")
-    _verify(dest)
+    if not quiet:
+        print(f"{dest.relative_to(ROOT)}  {dest.stat().st_size:,} bytes")
+        _verify(dest)
+
+
+ND_BASE = "https://www.dmr.nd.gov/oilgas"
+ND_DIR = ROOT / "oil-gas/nd-production"
+
+
+def nd_production() -> None:
+    """Download NDIC monthly production reports (Excel, May 2015 onward) and stack them.
+
+    ND_START / ND_END (YYYY-MM) limit the months. Raw files are cached in mpr/ and checked
+    against mpr_sha256.csv; months published after that manifest was recorded are reported as new.
+    """
+    import re
+
+    import pandas as pd
+
+    req = urllib.request.Request(f"{ND_BASE}/mprindex.asp", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        index = r.read().decode("utf-8", "replace")
+    months = sorted(set(re.findall(r'fileName: "(\d{4}_\d{2})\.xlsx"', index)))
+    lo = os.environ.get("ND_START", "0000-00").replace("-", "_")
+    hi = os.environ.get("ND_END", "9999-99").replace("-", "_")
+    months = [m for m in months if lo <= m <= hi]
+    manifest = ND_DIR / "mpr_sha256.csv"
+    recorded = dict(line.split(",") for line in manifest.read_text().split()[1:]) if manifest.exists() else {}
+    changed, new, frames = [], [], []
+    for m in months:
+        dest = ND_DIR / "mpr" / f"{m}.xlsx"
+        if not dest.exists():
+            _get(f"{ND_BASE}/mpr/{m}.xlsx", dest, quiet=True)
+        got = hashlib.sha256(dest.read_bytes()).hexdigest()
+        if m not in recorded:
+            new.append(m)
+        elif recorded[m] != got:
+            changed.append(m)
+        frames.append(pd.read_excel(dest, sheet_name="Oil", dtype={"API_WELLNO": str}))
+    df = pd.concat(frames, ignore_index=True)
+    df.to_csv(ND_DIR / "merged_mpr_data.csv", index=False)
+    wells = (df.sort_values("ReportDate")
+             .groupby("API_WELLNO", as_index=False)
+             .agg(FileNo=("FileNo", "last"), Company=("Company", "last"), WellName=("WellName", "last"),
+                  County=("County", "last"), FieldName=("FieldName", "last"), Pool=("Pool", "last"),
+                  Lat=("Lat", "last"), Long=("Long", "last"),
+                  FirstReport=("ReportDate", "first"), LastReport=("ReportDate", "last")))
+    wells.to_csv(ND_DIR / "north_dakota_wells.csv", index=False)
+    print(f"oil-gas/nd-production/merged_mpr_data.csv  {len(df):,} well-months, {months[0]} to {months[-1]}")
+    print(f"oil-gas/nd-production/north_dakota_wells.csv  {len(wells):,} wells")
+    checked = len(months) - len(new)
+    if changed:
+        print(f"   WARNING: {len(changed)} month(s) differ from the recorded version:", ", ".join(changed))
+    elif checked:
+        print(f"   {checked} month(s) match the recorded version")
+    if new:
+        print(f"   {len(new)} month(s) not in mpr_sha256.csv ({new[0]} to {new[-1]})")
 
 
 def seg_2016_facies() -> None:
@@ -96,6 +152,7 @@ FETCHERS = {
     "nyt-us-counties": nyt_us_counties,
     "airline-passengers": airline_passengers,
     "shel-daily-2019-2022": shel_daily_2019_2022,
+    "nd-production": nd_production,
 }
 
 

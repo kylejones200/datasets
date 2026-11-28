@@ -27,7 +27,7 @@ To add or change a dataset, edit `catalog.yaml` and run `python scripts/build.py
 | oil-gas | [SPE9 comparative solution project grid (Eclipse GRDECL)](oil-gas/spe9-grid/) | derived | 1 | ODbL 1.0 (database), DbCL 1.0 (contents), stated in the file header |
 | oil-gas | [SEG 2016 machine learning contest, well logs with facies labels](oil-gas/seg-2016-facies/) | link | 1 | Not openly licensed. |
 | oil-gas | [Shell proved reserves restatements, 2003 to 2005 (two-clock vintages)](oil-gas/shell-reserves-vintages/) | derived | 1 | Facts compiled from public filings |
-| oil-gas | [North Dakota monthly well production (NDIC)](oil-gas/nd-production/) | pending | 7 | Public records |
+| oil-gas | [North Dakota monthly well production (NDIC)](oil-gas/nd-production/) | link | 7 | Public records of the State of North Dakota |
 | econ | [U.S. unemployment rate (UNRATE) real-time vintages](econ/fred-unrate-vintages/) | link | 3 | BLS data public domain; FRED terms apply to FRED-hosted copies |
 | econ | [Amtrak annual ridership by station](econ/amtrak-ridership/) | snapshot | 3 | Open question |
 | econ | [U.S. rail transportation employment, 2x2 factorial extract](econ/rail-employment/) | derived | 1 | Open question |

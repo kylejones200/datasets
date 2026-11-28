@@ -6,3 +6,6 @@ finance/shel-daily-2019-2022/*.csv
 __pycache__/
 .DS_Store
 econ/fred-unrate-vintages/*.csv
+oil-gas/nd-production/mpr/
+oil-gas/nd-production/merged_mpr_data.csv
+oil-gas/nd-production/north_dakota_wells.csv
