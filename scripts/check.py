@@ -4,7 +4,9 @@ Usage:
     python scripts/check.py [--remote] [--generators]
 
 --generators reruns every synthetic generate.py in a temporary copy and checks
-that it reproduces the hosted files byte for byte.
+that it reproduces the hosted files: same rows, columns and text, and numbers
+equal to a relative tolerance of 1e-9. (Byte equality is too strict across
+machines: numpy's exp and log can differ in the last digit by CPU.)
 """
 from __future__ import annotations
 
@@ -60,6 +62,23 @@ def main(remote: bool) -> int:
     return 1 if failures else 0
 
 
+def same(a: Path, b: Path) -> bool:
+    if hashlib.sha256(a.read_bytes()).digest() == hashlib.sha256(b.read_bytes()).digest():
+        return True
+    import numpy as np
+
+    x, y = pd.read_csv(a), pd.read_csv(b)
+    if x.shape != y.shape or list(x.columns) != list(y.columns):
+        return False
+    for c in x.columns:
+        if pd.api.types.is_numeric_dtype(x[c]) and pd.api.types.is_numeric_dtype(y[c]):
+            if not np.allclose(x[c], y[c], rtol=1e-9, atol=1e-12, equal_nan=True):
+                return False
+        elif not x[c].astype(str).equals(y[c].astype(str)):
+            return False
+    return True
+
+
 def generators() -> int:
     failures = 0
     for ds in yaml.safe_load((ROOT / "catalog.yaml").read_text())["datasets"]:
@@ -72,7 +91,7 @@ def generators() -> int:
             run = subprocess.run([sys.executable, "generate.py"], cwd=work, capture_output=True, text=True,
                                  env={**os.environ, "MPLBACKEND": "Agg"}, timeout=600)
             bad = [f for f in ds["files"] if f != "generate.py" and (not (work / f).exists() or
-                   hashlib.sha256((work / f).read_bytes()).hexdigest() != ds["sha256"][f])]
+                   not same(work / f, src / f))]
             if run.returncode or bad:
                 failures += 1
                 print(f"FAIL  {ds['domain']}/{ds['id']}  " + (run.stderr.strip().splitlines() or ["?"])[-1]
