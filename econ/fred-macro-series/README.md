@@ -4,7 +4,7 @@ Not hosted here. Download from the original source with `python scripts/fetch.py
 
 | | |
 |---|---|
-| Coverage | MORTGAGE30US weekly from 1971; FPCPITOTLZGUSA annual from 1960; UNRATE monthly from 1948; RSAFS monthly from 1992 |
+| Coverage | As downloaded 2026-11-27. MORTGAGE30US weekly 1971-04-02 to 2026-11-25; FPCPITOTLZGUSA annual 1960 to 2024; UNRATE monthly 1948-01 to 2026-10; RSAFS monthly 1992-01 to 2026-10 |
 | Shape | Two columns per file (observation_date, value) |
 | Source | Federal Reserve Bank of St. Louis, FRED (Freddie Mac, World Bank, BLS and Census Bureau series) |
 | Source URL | https://fred.stlouisfed.org/ |
@@ -13,10 +13,14 @@ Not hosted here. Download from the original source with `python scripts/fetch.py
 
 ## Files
 
-- `MORTGAGE30US.csv`
-- `FPCPITOTLZGUSA.csv`
-- `UNRATE.csv`
-- `RSAFS.csv`
+- `MORTGAGE30US.csv`  
+  SHA-256 `8a730e8c57d36088f47bd71070fba6dc036d4ae359f7627886c339eb40f08123`
+- `FPCPITOTLZGUSA.csv`  
+  SHA-256 `bc818be6c2e4653e6e3acb7ddb20fd483871ee63ad50e9c04d7ac02e67f88924`
+- `UNRATE.csv`  
+  SHA-256 `fb669461abc34e00324b940be6bad1c7f89117652f28587196a7b8bf4a9f56a1`
+- `RSAFS.csv`  
+  SHA-256 `11a3814ee337c3a62451392eae730c95a2318905d6d35c940500f504db76041c`
 
 ## Load
 
@@ -27,7 +31,7 @@ pd.read_csv("econ/fred-macro-series/RSAFS.csv", parse_dates=["observation_date"]
 
 ## Notes
 
-The articles call pandas_datareader DataReader(series, "fred", start, end). FRED revises recent observations. fred.stlouisfed.org timed out from the build environment on 2026-11-27, so no checksums were recorded.
+The articles call pandas_datareader DataReader(series, "fred", start, end). FRED revises recent observations and appends new ones, so fetch.py will report a change after the next release. Checksums are from the 2026-11-27 download; the versions the articles ran against were not kept.
 
 ## Used by
 

@@ -4,8 +4,8 @@ Not hosted here. Download from the original source with `python scripts/fetch.py
 
 | | |
 |---|---|
-| Coverage | Every series in EIA's electricity dataset |
-| Shape | About 300 MB zipped, one JSON object per series per line |
+| Coverage | Every series in EIA's electricity dataset, as downloaded 2026-11-27 |
+| Shape | 302 MB zipped (1.46 GB unzipped), one JSON object per series per line |
 | Source | U.S. Energy Information Administration, Open Data bulk download |
 | Source URL | https://www.eia.gov/opendata/bulkfiles.php |
 | License | U.S. government work, public domain |
@@ -13,7 +13,8 @@ Not hosted here. Download from the original source with `python scripts/fetch.py
 
 ## Files
 
-- `ELEC.zip`
+- `ELEC.zip`  
+  SHA-256 `4057ac4219a6648f2fe0c834105c37a513a5db66b537af75420cd5cfbbb26830`
 
 ## Notes
 
